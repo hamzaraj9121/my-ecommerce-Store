@@ -5,31 +5,32 @@ const products = [
     id: 1,
     name: "Premium T-Shirt",
     price: "$39.99",
-    image: "/products/p1.jpg",
+    image: "/products/best-seller-shawl-2.jpg",
   },
   {
     id: 2,
     name: "Casual Hoodie",
     price: "$59.99",
-    image: "/products/p2.jpg",
+    image: "/products/best-seller-shawl-4.jpg",
   },
   {
     id: 3,
     name: "Denim Jacket",
     price: "$79.99",
-    image: "/products/p3.jpg",
+    image: "/products/best-seller-shawl.jpg",
   },
   {
     id: 4,
     name: "Slim Fit Jeans",
     price: "$49.99",
-    image: "/products/p4.jpg",
+    image: "/products/shawl.jpg",
   },
+ 
   {
     id: 5,
     name: "Sneakers",
     price: "$89.99",
-    image: "/products/p5.jpg",
+    image: "/products/best-seller-shawl3.jpg",
   },
 ];
 
@@ -46,7 +47,7 @@ export default function ProductSection() {
         </h2>
       </div>
 
-      <div className="flex gap-6 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100">
+      <div className="flex gap-6 overflow-x-auto pb-4 list-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
         {products.map((product) => (
           <ProductCard key={product.id} product={product} />
         ))}
