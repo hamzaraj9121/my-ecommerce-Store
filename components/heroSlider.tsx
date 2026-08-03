@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 
 const images = [
   "/banners/banner1.jpg",
-  "/banners/banner2.jpg",
-  "/banners/banner3.jpg",
+  "/banners/newBaner.jpg",
+  "/banners/BannerSale.png",
   "/banners/banner4.jpg",
 ];
 

@@ -41,8 +41,8 @@ export default function BestSeller() {
             #1 Most Purchased
           </span>
 
-          <h3 className="text-5xl font-bold mt-4">
-            Premium Shawl
+          <h3 className="text-4xl font-bold mt-4">
+            Premium Luxe Wedding Shawl 
           </h3>
 
           <div className="flex items-center mt-6">

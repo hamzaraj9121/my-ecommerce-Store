@@ -3,32 +3,32 @@ import ProductCard from "./ProductCard";
 const products = [
   {
     id: 1,
-    name: "Premium T-Shirt",
+    name: "Royal Cashmere Shawl",
     price: "$39.99",
     image: "/products/best-seller-shawl-2.jpg",
   },
   {
     id: 2,
-    name: "Casual Hoodie",
+    name: "Elegant Embroidered Shawl",
     price: "$59.99",
     image: "/products/best-seller-shawl-4.jpg",
   },
   {
     id: 3,
-    name: "Denim Jacket",
+    name: "Luxury Pashmina Shawl",
     price: "$79.99",
     image: "/products/best-seller-shawl.jpg",
   },
   {
     id: 4,
-    name: "Slim Fit Jeans",
+    name: "Classic Winter Wrap",
     price: "$49.99",
     image: "/products/shawl.jpg",
   },
  
   {
     id: 5,
-    name: "Sneakers",
+    name: "Classic Winter Wrap",
     price: "$89.99",
     image: "/products/best-seller-shawl3.jpg",
   },

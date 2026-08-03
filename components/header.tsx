@@ -15,7 +15,7 @@ export default function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-white shadow-sm">
+      <header className="sticky z-40 bg-white shadow-sm">
         <div className="max-w-7xl mx-auto h-16 flex items-center justify-between px-5">
 
           {/* Left */}

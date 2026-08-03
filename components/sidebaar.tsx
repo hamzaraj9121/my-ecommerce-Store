@@ -41,7 +41,7 @@ export default function Sidebar({ open, setOpen }: Props) {
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="flex justify-between items-center p-6 border-b">
+        <div className=" flex justify-between items-center p-6 border-b">
 
           <h2 className="text-black font-bold text-2xl">
             Menu
@@ -53,7 +53,7 @@ export default function Sidebar({ open, setOpen }: Props) {
 
         </div>
 
-        <div className="flex flex-col">
+        <div className="flex flex-col overflow-y-auto h-[calc(100vh-80px)]">
 
           {menus.map((item) => (
             <button
