@@ -2,7 +2,7 @@ import Image from "next/image";
 
 export default function BestSeller() {
   return (
-    <section className="max-w-7xl mx-auto px-5 bg-gray-50 py-24">
+    <section className="max-w-7xl mx-auto px-5 bg-white py-15">
 
       <div className="text-center mb-12">
         <p className="uppercase tracking-[5px] text-gray-500 text-sm">

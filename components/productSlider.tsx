@@ -28,7 +28,7 @@ export default function ProductSlider() {
   return (
     <section className="py-20 overflow-hidden bg-white">
       {/* Heading */}
-      <div className="text-center mb-12">
+      <div className="text-center mb-8">
         <p className="uppercase tracking-[4px] text-gray-500 text-sm">
           Trending Collection
         </p>

@@ -1,51 +1,33 @@
-
 export default function Footer() {
-    return(
-         <footer className=" bg-[#161616] px-8 py-10 text-stone-200">
-          <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
-            <div className="max-w-sm">
-              <h4 className="text-2xl font-semibold text-white">CLOTHIX</h4>
-              <p className="mt-3 text-sm leading-7 text-stone-400">
-                Thoughtfully designed clothing for everyday confidence, crafted to feel as good as it looks.
-              </p>
+    return (
+        <footer className="bg-black px-8 py-10 text-white">
+          <div className="mx-auto max-w-7xl">
+            <div className="mb-12 w-full">
+              <h4 className="w-full text-5xl font-black uppercase tracking-[-0.04em] leading-[0.95] sm:text-6xl md:text-7xl">
+                CLOTHIX
+              </h4>
             </div>
 
-            <div className="grid gap-8 sm:grid-cols-3">
-              <div>
-                <h5 className="text-sm font-semibold uppercase tracking-[0.3em] text-stone-400">
-                  Shop
-                </h5>
-                <ul className="mt-3 space-y-2 text-sm text-stone-300">
-                  <li>New Arrivals</li>
-                  <li>Bestsellers</li>
-                  <li>Everyday Essentials</li>
-                </ul>
+            <div className="grid gap-10 sm:grid-cols-2">
+              <div className="space-y-4 text-sm sm:text-base text-white/90">
+                <p>Shopping Guide</p>
+                <p>Log In/Sign Up</p>
+                <p>Exchange & Returns</p>
+                <p>Shipping & Deliveries</p>
+                <p>How To Buy</p>
+                <p>Payment</p>
               </div>
-              <div>
-                <h5 className="text-sm font-semibold uppercase tracking-[0.3em] text-stone-400">
-                  Support
-                </h5>
-                <ul className="mt-3 space-y-2 text-sm text-stone-300">
-                  <li>Shipping & Returns</li>
-                  <li>Contact Us</li>
-                  <li>Size Guide</li>
-                </ul>
-              </div>
-              <div>
-                <h5 className="text-sm font-semibold uppercase tracking-[0.3em] text-stone-400">
-                  Follow
-                </h5>
-                <ul className="mt-3 space-y-2 text-sm text-stone-300">
-                  <li>Instagram</li>
-                  <li>Pinterest</li>
-                  <li>TikTok</li>
-                </ul>
+
+              <div className="space-y-4 text-sm sm:text-base text-white/90">
+                <p>About Us</p>
+                <p>Retail Stores</p>
+                <p>Contact Us</p>
               </div>
             </div>
-          </div>
 
-          <div className="mt-8 border-t border-stone-800 pt-6 text-sm text-stone-500">
-            © 2026 ModestLoom. Designed for timeless everyday style.
+            <div className="mt-14 border-t border-white/10 pt-6 text-center text-sm text-white/60">
+              © Copyright Reserved by Outfitters 2025
+            </div>
           </div>
         </footer>
     )

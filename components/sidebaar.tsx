@@ -43,13 +43,15 @@ export default function Sidebar({ open, setOpen }: Props) {
       >
         <div className=" flex justify-between items-center p-6 border-b">
 
+          <button onClick={() => setOpen(false)}>
+            <X size={30} />
+          </button>
+
+          
           <h2 className="text-black font-bold text-2xl">
             Menu
           </h2>
 
-          <button onClick={() => setOpen(false)}>
-            <X size={30} />
-          </button>
 
         </div>
 

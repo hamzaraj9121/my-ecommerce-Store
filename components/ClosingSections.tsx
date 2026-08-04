@@ -30,10 +30,10 @@ const galleryImages = [
 
 export default function ClosingSections() {
   return (
-    <section className="bg-[#f7f4ee] py-20">
+    <section className="bg-white py-20">
       <div className="max-w-7xl mx-auto px-5 space-y-8">
         <div className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
-          <div className="rounded-[2rem] border border-stone-200 bg-white p-8 shadow-sm">
+          <div className=" bg-white p-8 ">
             <p className="text-sm uppercase tracking-[0.35em] text-stone-500">
               Customer Testimonials
             </p>
@@ -42,7 +42,7 @@ export default function ClosingSections() {
             </h3>
             <div className="mt-8 grid gap-4 md:grid-cols-3">
               {testimonials.map((item) => (
-                <div key={item.name} className="rounded-2xl bg-stone-50 p-4">
+                <div key={item.name} className="rounded-2xl bg-stone-100 p-4">
                   <p className="text-sm leading-7 text-stone-700">“{item.quote}”</p>
                   <div className="mt-4">
                     <p className="font-semibold text-stone-900">{item.name}</p>
@@ -84,7 +84,7 @@ export default function ClosingSections() {
           </div>
         </div>
 
-        <div className="rounded-[2rem] border border-stone-200 bg-white p-8 shadow-sm">
+        <div className=" bg-white p-8 ">
           <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
             <div>
               <p className="text-sm uppercase tracking-[0.35em] text-stone-500">

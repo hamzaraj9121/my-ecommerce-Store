@@ -1,34 +1,132 @@
+"use client";
+
+import { Eye, ShoppingBag, X } from "lucide-react";
 import Image from "next/image";
+import { useEffect, useState } from "react";
 
 interface Product {
   id: number;
   name: string;
   price: string;
+  oldPrice?: string;
   image: string;
+  description: string;
 }
 
 export default function ProductCard({ product }: { product: Product }) {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isModalOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsModalOpen(false);
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isModalOpen]);
+
   return (
-    <div className="min-w-[260px] bg-white rounded-lg shadow hover:shadow-xl transition duration-300">
-      <div className="relative h-80 overflow-hidden">
-        <Image
-          src={product.image}
-          alt={product.name}
-          fill
-          className="object-cover hover:scale-105 transition duration-500"
-        />
-      </div>
+    <>
+      <div className="group min-w-[260px]  overflow-hidden  transition duration-300 hover:-translate-y-1 ">
+        <div className="relative h-96 overflow-hidden ">
+          <Image
+            src={product.image}
+            alt={product.name}
+            fill
+            className="object-cover transition duration-500 group-hover:scale-105"
+          />
 
-      <div className="p-4">
-        <h3 className="font-semibold text-lg">{product.name}</h3>
-
-        <div className="flex items-center text-yellow-500 mt-2">
-          ★★★★★
-          <span className="text-gray-500 text-sm ml-2">(45)</span>
+          <div className="absolute inset-x-0 bottom-0 flex justify-center pb-4 opacity-0 transition duration-300 md:group-hover:opacity-100">
+            <button
+              type="button"
+              onClick={() => setIsModalOpen(true)}
+              className="inline-flex items-center justify-center  bg-amber-400 px-6 py-3 text-sm font-semibold uppercase tracking-[0.12em] text-slate-950 shadow-lg shadow-amber-400/20 transition hover:bg-amber-300"
+            >
+              Quick view
+            </button>
+          </div>
         </div>
 
-        <p className="text-xl font-bold mt-3">{product.price}</p>
+        <div className="px-5 pb-5 pt-4">
+          <h3 className="text-lg font-semibold tracking-tight text-slate-900">{product.name}</h3>
+
+          <div className="mt-3 flex flex-col gap-1">
+            {product.oldPrice ? (
+              <span className="text-sm text-slate-400 line-through">{product.oldPrice}</span>
+            ) : null}
+            <span className="text-1xl font-bold text-rose-600">{product.price}</span>
+          </div>
+
+          <button
+            type="button"
+            className="mt-5 w-full  bg-rose-950 px-5 py-3 text-sm font-semibold uppercase tracking-[0.15em] text-white transition hover:bg-rose-800"
+          >
+            Add to Cart
+          </button>
+        </div>
       </div>
-    </div>
+
+      {isModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 py-6"
+          onClick={() => setIsModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-5xl overflow-hidden  bg-white shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="relative h-72 w-full">
+              <Image
+                src={product.image}
+                alt={product.name}
+                fill
+                className="object-cover"
+              />
+            </div>
+
+            <div className="p-6">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-sm font-semibold uppercase tracking-[0.3em] text-gray-500">
+                    Premium Collection
+                  </p>
+                  <h3 className="mt-2 text-2xl font-bold text-gray-900">{product.name}</h3>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="rounded-full p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
+                  aria-label="Close product preview"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <p className="mt-4 text-sm leading-6 text-gray-600">{product.description}</p>
+
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm text-gray-500">Price</p>
+                  <p className="text-2xl font-bold text-gray-900">{product.price}</p>
+                </div>
+
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-2 rounded-full bg-gray-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-gray-700"
+                >
+                  <ShoppingBag size={16} />
+                  Add to Cart
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

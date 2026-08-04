@@ -4,40 +4,54 @@ const products = [
   {
     id: 1,
     name: "Royal Cashmere Shawl",
-    price: "$39.99",
+    price: "Rs.13,835.99 PKR",
+    oldPrice: "Rs.33,209.99 PKR",
     image: "/products/best-seller-shawl-2.jpg",
+    description:
+      "A soft, lightweight wrap crafted for everyday elegance with a rich texture and timeless finish.",
   },
   {
     id: 2,
     name: "Elegant Embroidered Shawl",
-    price: "$59.99",
+    price: "Rs.13,835.99 PKR",
+    oldPrice: "Rs.33,209.99 PKR",
     image: "/products/best-seller-shawl-4.jpg",
+    description:
+      "Delicate embroidery and premium fabric bring a refined touch to this statement shawl.",
   },
   {
     id: 3,
     name: "Luxury Pashmina Shawl",
-    price: "$79.99",
+    price: "Rs.13,835.99 PKR",
+    oldPrice: "Rs.33,209.99 PKR",
     image: "/products/best-seller-shawl.jpg",
+    description:
+      "Experience plush comfort and elevated style with this luxurious pashmina layering piece.",
   },
   {
     id: 4,
     name: "Classic Winter Wrap",
-    price: "$49.99",
+    price: "Rs.13,835.99 PKR",
+    oldPrice: "Rs.33,209.99 PKR",
     image: "/products/shawl.jpg",
+    description:
+      "A versatile winter essential designed to keep you warm without compromising on style.",
   },
- 
   {
     id: 5,
     name: "Classic Winter Wrap",
-    price: "$89.99",
+    price: "Rs.13,835.99 PKR",
+    oldPrice: "Rs.33,209.99 PKR",
     image: "/products/best-seller-shawl3.jpg",
+    description:
+      "An elevated wrap with a smooth drape and premium feel perfect for cold evenings.",
   },
 ];
 
 export default function ProductSection() {
   return (
-    <section className="max-w-7xl mx-auto py-16 px-5">
-      <div className="mb-8">
+    <section className="max-w-7xl bg-white mx-auto py-16 px-5">
+      <div className="mb-8 text-center">
         <p className="uppercase tracking-widest text-sm text-gray-500">
           Our Collection
         </p>

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  Menu,
+  Menu,X,
   Search,
   Heart,
   ShoppingCart,
@@ -20,9 +20,16 @@ export default function Header() {
 
           {/* Left */}
           <div className="flex text-black items-center gap-4">
-            <button onClick={() => setOpen(true)}>
-              <Menu size={28} />
-            </button>
+             <button 
+        onClick={() => setOpen(!open)}
+        className="transition-transform duration-300 hover:scale-110"
+      >
+        {open ? (
+          <X size={28} className="transition-all duration-300 rotate-0" />
+        ) : (
+          <Menu size={28} className="transition-all duration-300 rotate-0" />
+        )}
+      </button>
 
             <h1 className="text-2xl text-black font-bold tracking-wider">
               CLOTHIX
