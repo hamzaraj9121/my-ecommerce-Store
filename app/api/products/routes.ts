@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { connectDB } from "@/lib/mongodb";
-import Product from "@/models/Product";
+import { connectDB } from "@/lib/mongoDB";
+import Product from "@/models/product";
 
 export async function GET() {
   try {
