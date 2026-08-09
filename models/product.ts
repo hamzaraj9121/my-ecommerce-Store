@@ -18,6 +18,16 @@ const productSchema = new Schema(
       required: true,
     },
 
+    category: {
+      type: String,
+      default: "General",
+    },
+
+    brand: {
+      type: String,
+      default: "",
+    },
+
     price: {
       type: Number,
       required: true,
