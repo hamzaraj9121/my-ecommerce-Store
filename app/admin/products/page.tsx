@@ -117,7 +117,7 @@ const SAMPLE_IMAGE_PRESETS = [
   { name: "Headphones", url: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80" },
   { name: "Watch", url: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80" },
 ];
-const PRESET_COLORS = ["Black", "White", "Red", "Blue", "Green", "Yellow", "Navy", "Gray", "Pink", "Gold"];
+
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<ProductType[]>([]);
@@ -556,7 +556,7 @@ export default function AdminProductsPage() {
             {filteredProducts.map((product) => (
               <div
                 key={product._id || product.slug}
-                className="group bg-black  overflow-hidden hover:border-slate-500/80 transition-all duration-300 hover:shadow-xl hover:shadow-indigo-500/5 flex flex-col justify-between"
+                className="group bg-white  overflow-hidden hover:border-slate-500/80 transition-all duration-300 hover:shadow-xl hover:shadow-indigo-500/5 flex flex-col justify-between"
               >
                 <div>
                   {/* Image Container */}
@@ -607,23 +607,23 @@ export default function AdminProductsPage() {
 
                   {/* Details */}
                   <div className="p-4 space-y-3">
-                    <div className="flex items-center justify-between text-xs text-slate-400">
+                    <div className="flex items-center justify-between text-xs text-black">
                       <span className="font-semibold text-indigo-400 uppercase tracking-wider">{product.brand}</span>
                       <span className="bg-slate-700/50 px-2 py-0.5 rounded text-slate-300">{product.category}</span>
                     </div>
 
-                    <h3 className="font-bold text-white text-base line-clamp-1 group-hover:text-indigo-300 transition-colors">
+                    <h3 className="font-bold text-black text-base line-clamp-1 group-hover:text-indigo-300 transition-colors">
                       {product.name}
                     </h3>
 
-                    <p className="text-slate-400 text-xs line-clamp-2 leading-relaxed">
+                    <p className="text-black text-xs line-clamp-2 leading-relaxed">
                       {product.description}
                     </p>
 
                     {/* Colors */}
                     {product.colors && product.colors.length > 0 && (
                       <div className="flex items-center gap-1.5 flex-wrap pt-1">
-                        <span className="text-[11px] text-slate-400">Colors:</span>
+                        <span className="text-[11px] text-slate-700">Colors:</span>
                         {product.colors.map((c, i) => (
                           <span
                             key={i}
@@ -641,19 +641,19 @@ export default function AdminProductsPage() {
                 <div className="p-4 pt-0 border-t border-slate-700/40 mt-2 flex items-center justify-between">
                   <div>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-lg font-bold text-white">
+                      <span className="text-lg font-bold text-black">
                         ${product.discountPrice ? product.discountPrice.toFixed(2) : product.price.toFixed(2)}
                       </span>
                       {product.discountPrice && (
-                        <span className="text-xs text-slate-400 line-through">
+                        <span className="text-xs text-black line-through">
                           ${product.price.toFixed(2)}
                         </span>
                       )}
                     </div>
                   </div>
 
-                  <span className="text-[11px] font-mono text-slate-400">
-                    Stock: <strong className="text-slate-200">{product.stock}</strong>
+                  <span className="text-[11px] font-mono text-slate-700">
+                    Stock: <strong className="text-slate-700">{product.stock}</strong>
                   </span>
                 </div>
               </div>
@@ -674,7 +674,7 @@ export default function AdminProductsPage() {
                     <th className="px-6 py-4 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-700/60">
+                <tbody className="divide-y divide-slate-700/60 ">
                   {filteredProducts.map((product) => (
                     <tr key={product._id || product.slug} className="hover:bg-white transition">
                       <td className="px-6 py-4">
@@ -889,31 +889,15 @@ export default function AdminProductsPage() {
                   </div>
 
                   {/* Quick Color Presets */}
-                  <div className="flex flex-wrap gap-1.5 mb-3">
-                    <span className="text-[10px] text-black self-center">Presets:</span>
-                    {PRESET_COLORS.map((preset) => (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() => addColor(preset)}
-                        className={`text-[11px] px-2 py-0.5  border transition ${
-                          colors.includes(preset)
-                            ? " border-indigo-500 text-indigo-300"
-                            : " border-slate-700 text-black hover:text-slate-600"
-                        }`}
-                      >
-                        + {preset}
-                      </button>
-                    ))}
-                  </div>
+                  
 
                   {/* Active Selected Colors Tags */}
                   {colors.length > 0 && (
-                    <div className="flex flex-wrap gap-2 p-3 bg-slate-950/40 rounded-xl border border-slate-800">
+                    <div className="flex flex-wrap gap-2 p-3  ">
                       {colors.map((c) => (
                         <span
                           key={c}
-                          className="inline-flex items-center gap-1.5 bg-indigo-500/20 text-indigo-200 border border-indigo-500/30 px-3 py-1 rounded-lg text-xs font-medium"
+                          className="inline-flex items-center gap-1.5  text-black  px-3 py-1  text-xs font-medium"
                         >
                           <Palette className="w-3 h-3 text-indigo-400" />
                           {c}
@@ -954,7 +938,7 @@ export default function AdminProductsPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {/* Regular Price */}
                   <div>
-                    <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                    <label className="block text-xs font-medium text-black mb-1.5">
                       Base Price ($) <span className="text-rose-400">*</span>
                     </label>
                     <div className="relative">
@@ -967,14 +951,14 @@ export default function AdminProductsPage() {
                         placeholder="199.99"
                         value={price}
                         onChange={(e) => setPrice(e.target.value)}
-                        className="w-full bg-slate-800/90 border border-slate-700/90 rounded-xl pl-8 pr-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+                        className="w-full  border border-slate-700/90 rounded-xl pl-8 pr-4 py-2.5 text-sm text-black placeholder-slate-500 "
                       />
                     </div>
                   </div>
 
                   {/* Discount Price */}
                   <div>
-                    <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                    <label className="block text-xs font-medium text-black mb-1.5">
                       Discount / Sale Price ($)
                     </label>
                     <div className="relative">
@@ -986,14 +970,14 @@ export default function AdminProductsPage() {
                         placeholder="149.99 (Optional)"
                         value={discountPrice}
                         onChange={(e) => setDiscountPrice(e.target.value)}
-                        className="w-full bg-slate-800/90 border border-slate-700/90 rounded-xl pl-8 pr-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+                        className="w-full  border border-slate-700/90 rounded-xl pl-8 pr-4 py-2.5 text-sm text-black placeholder-slate-500 "
                       />
                     </div>
                   </div>
 
                   {/* Stock Quantity */}
                   <div>
-                    <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                    <label className="block text-xs font-medium text-black mb-1.5">
                       Inventory Stock <span className="text-rose-400">*</span>
                     </label>
                     <input
@@ -1003,27 +987,27 @@ export default function AdminProductsPage() {
                       placeholder="10"
                       value={stock}
                       onChange={(e) => setStock(e.target.value)}
-                      className="w-full bg-slate-800/90 border border-slate-700/90 rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+                      className="w-full  border border-slate-700/90 rounded-xl px-4 py-2.5 text-sm text-black placeholder-slate-500 "
                     />
                   </div>
                 </div>
 
                 {/* Calculated Availability Badge Indicator */}
-                <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800 flex items-center justify-between text-xs">
+                <div className="p-3  rounded-xl border border-slate-800 flex items-center justify-between text-xs">
                   <span className="text-slate-400 flex items-center gap-1.5">
                     <Info className="w-3.5 h-3.5 text-indigo-400" /> Availability Status Preview:
                   </span>
 
                   {parseInt(stock) > 5 ? (
-                    <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-3 py-1 rounded-full font-bold">
+                    <span className=" text-emerald-300 border border-emerald-500/30 px-3 py-1 rounded-full font-bold">
                       ✓ In Stock ({stock} units)
                     </span>
                   ) : parseInt(stock) > 0 ? (
-                    <span className="bg-amber-500/20 text-amber-300 border border-amber-500/30 px-3 py-1 rounded-full font-bold">
+                    <span className=" text-amber-300 border border-amber-500/30 px-3 py-1 rounded-full font-bold">
                       ! Low Stock ({stock} units)
                     </span>
                   ) : (
-                    <span className="bg-rose-500/20 text-rose-300 border border-rose-500/30 px-3 py-1 rounded-full font-bold">
+                    <span className=" text-rose-300 border border-rose-500/30 px-3 py-1 rounded-full font-bold">
                       ✕ Out of Stock (0 units)
                     </span>
                   )}
@@ -1038,7 +1022,7 @@ export default function AdminProductsPage() {
 
                 {/* Add Image Input */}
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                  <label className="block text-xs font-medium text-black mb-1.5">
                     Add Image URL
                   </label>
                   <div className="flex gap-2">
@@ -1053,7 +1037,7 @@ export default function AdminProductsPage() {
                           addImageUrl();
                         }
                       }}
-                      className="flex-1 bg-slate-800/90 border border-slate-700/90 rounded-xl px-4 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+                      className="flex-1 border border-slate-700/90 rounded-xl px-4 py-2 text-sm text-black placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
                     />
                     <button
                       type="button"
@@ -1067,7 +1051,7 @@ export default function AdminProductsPage() {
 
                 {/* Sample Image Quick Fill Buttons */}
                 <div>
-                  <span className="text-[11px] text-slate-400 block mb-1.5">Quick Sample Images:</span>
+                  <span className="text-[11px] text-black block mb-1.5">Quick Sample Images:</span>
                   <div className="flex flex-wrap gap-2">
                     {SAMPLE_IMAGE_PRESETS.map((sample) => (
                       <button
@@ -1085,10 +1069,10 @@ export default function AdminProductsPage() {
                 {/* Image Previews Grid */}
                 {images.length > 0 && (
                   <div className="space-y-2">
-                    <span className="text-xs text-slate-400 font-medium">Image Previews ({images.length}):</span>
+                    <span className="text-xs text-black font-medium">Image Previews ({images.length}):</span>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 bg-slate-950/50 rounded-xl border border-slate-800">
                       {images.map((imgUrl, index) => (
-                        <div key={index} className="relative group aspect-square rounded-xl overflow-hidden bg-slate-900 border border-slate-700">
+                        <div key={index} className="relative group aspect-square rounded-xl overflow-hidden  border border-slate-700">
                           <img
                             src={imgUrl}
                             alt={`Preview ${index + 1}`}
@@ -1119,7 +1103,7 @@ export default function AdminProductsPage() {
               </div>
 
               {/* MODAL ACTION BUTTONS */}
-              <div className="flex items-center justify-end gap-3 pt-6 border-t border-slate-800 sticky bottom-0 bg-slate-900 py-3 z-20">
+              <div className="flex items-center justify-end gap-3 pt-6 border-t border-slate-800 sticky bottom-0  py-3 z-20">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
