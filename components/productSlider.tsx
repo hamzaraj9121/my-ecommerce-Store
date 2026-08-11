@@ -26,14 +26,14 @@ const products = [
 
 export default function ProductSlider() {
   return (
-    <section className="py-20 overflow-hidden bg-white">
+    <section className="py-14 overflow-hidden bg-white">
       {/* Heading */}
       <div className="text-center mb-8">
-        <p className="uppercase tracking-[4px] text-gray-500 text-sm">
+        <p className="uppercase tracking-[4px] font-sans text-gray-500 text-sm">
           Trending Collection
         </p>
 
-        <h2 className="text-4xl font-bold mt-2">
+        <h2 className="text-2xl font-sans mt-2">
           Explore Our Shawl Collection
         </h2>
       </div>
