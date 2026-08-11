@@ -31,7 +31,7 @@ export default function ProductCard({ product }: { product: Product }) {
 
   return (
     <>
-      <div className="group min-w-[260px]  overflow-hidden  transition duration-300 hover:-translate-y-1 ">
+      <div className="group min-w-[260px]  overflow-hidden   ">
         <div className="relative h-96 overflow-hidden ">
           <Image
             src={product.image}
@@ -52,21 +52,65 @@ export default function ProductCard({ product }: { product: Product }) {
         </div>
 
         <div className="px-5 pb-5 pt-4">
-          <h3 className="text-lg font-semibold tracking-tight text-slate-900">{product.name}</h3>
+          <h3 className="text-md font-sans tracking-tight text-slate-900">{product.name}</h3>
 
-          <div className="mt-3 flex flex-col gap-1">
+          <div className="mt-2 flex flex-col gap-1">
             {product.oldPrice ? (
-              <span className="text-sm text-slate-400 line-through">{product.oldPrice}</span>
+              <span className="text-sm font-sans text-slate-400 line-through">{product.oldPrice}</span>
             ) : null}
-            <span className="text-1xl font-bold text-rose-600">{product.price}</span>
+            <span className="text-1xl font-bold font-sans text-black">{product.price}</span>
           </div>
 
-          <button
-            type="button"
-            className="mt-5 w-full  bg-rose-950 px-5 py-3 text-sm font-semibold uppercase tracking-[0.15em] text-white transition hover:bg-rose-800"
-          >
-            Add to Cart
-          </button>
+      <button
+  type="button"
+  className="
+    group/cart
+    relative
+    mt-5
+    w-full
+    overflow-hidden
+    border
+    border-black
+    bg-black
+    px-5
+    py-3
+    text-sm
+    font-semibold
+    uppercase
+    tracking-[0.15em]
+    text-white
+    cursor-pointer
+  "
+>
+  <span
+    className="
+      absolute
+      inset-0
+      origin-left
+      scale-x-0
+      bg-white
+      transition-transform
+      duration-500
+      ease-in-out
+      group-hover/cart:scale-x-100
+    "
+  />
+
+  <span
+    className="
+      relative
+      z-10
+      flex
+      items-center
+      justify-center
+      transition-colors
+      duration-500
+      group-hover/cart:text-black
+    "
+  >
+    Add to Cart
+  </span>
+</button>
         </div>
       </div>
 
@@ -115,13 +159,47 @@ export default function ProductCard({ product }: { product: Product }) {
                   <p className="text-2xl font-bold text-gray-900">{product.price}</p>
                 </div>
 
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-2 rounded-full bg-gray-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-gray-700"
-                >
-                  <ShoppingBag size={16} />
-                  Add to Cart
-                </button>
+              <button
+  type="button"
+  className="
+    inline-flex 
+    items-center 
+    gap-2 
+    rounded-full 
+    bg-gray-900 
+    px-5 
+    py-3 
+    text-sm 
+    font-semibold 
+    text-white 
+    relative
+    overflow-hidden
+    cursor-pointer
+    group
+  "
+>
+  {/* White overlay that slides from left to right */}
+  <span 
+    className="
+      absolute
+      inset-0
+      bg-white
+      transition-transform
+      duration-500
+      ease-in-out
+      origin-left
+      scale-x-0
+      group-hover:scale-x-100
+      rounded-full
+    "
+  />
+  
+  {/* Content - stays on top */}
+  <span className="relative z-10 flex items-center gap-2 transition-colors duration-500 group-hover:text-black">
+    <ShoppingBag size={16} />
+    Add to Cart
+  </span>
+</button>
               </div>
             </div>
           </div>

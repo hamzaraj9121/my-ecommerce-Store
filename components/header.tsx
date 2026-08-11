@@ -31,7 +31,7 @@ export default function Header() {
         )}
       </button>
 
-            <h1 className="text-2xl text-black font-bold tracking-wider">
+            <h1 className="text-2xl text-black font-sans tracking-wider">
               CLOTHIX
             </h1>
           </div>
@@ -49,18 +49,18 @@ export default function Header() {
           {/* Right */}
           <div className="flex items-center gap-5">
 
-            <button className="text-black">
+            <button className="text-black font-sans">
               <Heart />
             </button>
 
-            <button className="relative text-black">
+            <button className="relative text-black font-sans">
               <ShoppingCart />
               <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs h-5 w-5 rounded-full flex justify-center items-center">
                 2
               </span>
             </button>
 
-            <button className="text-black">
+            <button className="text-black font-sans">
               <User />
             </button>
 

@@ -4,9 +4,9 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 
 const images = [
-  "/banners/banner1.jpg",
+  "/banners/Pashmoda_Desktop_Banner.webp",
   "/banners/newBaner.jpg",
-  "/banners/BannerSale.png",
+  "/banners/pashmuda-collection.webp",
   "/banners/banner4.jpg",
 ];
 
@@ -27,42 +27,29 @@ export default function HeroSlider() {
 
 
   return (
-    <section className="relative w-full h-[530px] overflow-hidden">
-      {images.map((image, index) => (
-        <div
-          key={index}
-          className={`absolute inset-0 transition-opacity duration-700 ${
-            current === index ? "opacity-100" : "opacity-0"
-          }`}
-        >
-          <Image
-            src={image}
-            alt={`Banner ${index + 1}`}
-            fill
-            priority={index === 0}
-            className="object-cover"
-          />
-        </div>
-      ))}
+   <section className="relative w-full overflow-hidden">
+  <img
+    src={images[current]}
+    alt="Ladies shawl collection"
+    className="w-full h-auto block"
+  />
 
-      
+  {/* Dots */}
+  <div className="absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 sm:gap-3">
+    {images.map((_, index) => (
+      <button
+        key={index}
+        onClick={() => setCurrent(index)}
+        aria-label={`Go to slide ${index + 1}`}
+        className={`h-2.5 sm:h-3 rounded-full transition-all ${
+          current === index
+            ? "w-7 sm:w-8 bg-white"
+            : "w-2.5 sm:w-3 bg-white/50"
+        }`}
+      />
+    ))}
+  </div>
+</section>
 
-     
-
-      {/* Dots */}
-      <div className="absolute bottom-5 left-1/2 -translate-x-1/2 flex gap-3">
-        {images.map((_, index) => (
-          <button
-            key={index}
-            onClick={() => setCurrent(index)}
-            className={`w-3 h-3 rounded-full transition-all ${
-              current === index
-                ? "bg-white w-8"
-                : "bg-white/50"
-            }`}
-          />
-        ))}
-      </div>
-    </section>
   );
 }

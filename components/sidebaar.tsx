@@ -48,7 +48,7 @@ export default function Sidebar({ open, setOpen }: Props) {
           </button>
 
           
-          <h2 className="text-black font-bold text-2xl">
+          <h2 className="text-black font-sans text-2xl">
             Menu
           </h2>
 
@@ -60,13 +60,18 @@ export default function Sidebar({ open, setOpen }: Props) {
           {menus.map((item) => (
             <button
               key={item}
-              className="text-left px-8 py-5 hover:bg-gray-100 text-lg transition"
+                  className="w-full text-left px-8 py-3
+                border-b border-gray-200
+                hover:bg-gray-100
+                text-small font-sans
+                transition"
             >
               {item}
             </button>
           ))}
 
         </div>
+       
       </div>
     </>
   );

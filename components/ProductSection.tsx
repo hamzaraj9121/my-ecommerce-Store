@@ -12,7 +12,7 @@ const products = [
   },
   {
     id: 2,
-    name: "Elegant Embroidered Shawl",
+    name: "Elegant Embroideris",
     price: "Rs.13,835.99 PKR",
     oldPrice: "Rs.33,209.99 PKR",
     image: "/products/best-seller-shawl-4.jpg",
@@ -50,13 +50,13 @@ const products = [
 
 export default function ProductSection() {
   return (
-    <section className="max-w-7xl bg-white mx-auto py-16 px-5">
+    <section className="max-w-7xl bg-white mx-auto py-14 px-5">
       <div className="mb-8 text-center">
-        <p className="uppercase tracking-widest text-sm text-gray-500">
+        <p className="uppercase tracking-widest text-sm font-sans text-gray-500">
           Our Collection
         </p>
 
-        <h2 className="text-4xl font-bold mt-2">
+        <h2 className="text-2xl font-sans mt-2">
           Featured Products
         </h2>
       </div>
