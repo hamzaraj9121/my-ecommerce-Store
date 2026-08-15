@@ -4,22 +4,22 @@ import { useEffect, useState } from "react";
 
 const collections = [
   {
-    title: "Kashmiri Sozni Embroidery",
+    title: "Kashmiri Sozni Embroide",
     description:
       "Kashmiri Sozni embroidery is a delicate and intricate hand-embroidery technique, known for its detailed floral, paisley, and nature-inspired motifs. Skilled artisans use fine needles to create these elegant designs, primarily on shawls, reflecting the rich cultural heritage of Kashmir.",
-    image: "/images/kashmiri-sozni.jpg",
+    image: "/banners/img1.webp",
   },
   {
     title: "Kalamkari Shawls",
     description:
       "Kalamkari shawls feature beautiful hand-painted and block-printed patterns with vibrant colors and traditional artistic details.",
-    image: "/images/kalamkari.jpg",
+    image: "/banners/img3.webp",
   },
   {
     title: "Pashmina Shawls",
     description:
       "Pashmina shawls are known for their softness, warmth, luxurious texture, and timeless elegance.",
-    image: "/images/pashmina.jpg",
+    image: "/banners/img11.webp",
   },
 ];
 
