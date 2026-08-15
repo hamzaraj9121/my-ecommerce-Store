@@ -6,11 +6,11 @@ export default function TopPick() {
 
       {/* Heading */}
       <div className="text-center mb-10">
-        <p className="text-sm uppercase tracking-[4px] text-gray-500">
+        <p className="text-sm uppercase tracking-[2px] text-gray-500">
           Featured Collection
         </p>
 
-        <h2 className="text-4xl font-bold mt-2">
+        <h2 className="text-3xl font-sans mt-2">
           Top Pick For You
         </h2>
 
@@ -42,11 +42,11 @@ export default function TopPick() {
               NEW ARRIVAL
             </span>
 
-            <h3 className="text-5xl font-bold mt-5">
+            <h3 className="text-5xl font-sans mt-5">
               Premium Summer Collection
             </h3>
 
-            <p className="mt-5 text-lg leading-8">
+            <p className="mt-5 text-lg font-sans leading-8">
               Upgrade your wardrobe with our latest premium
               fashion. Designed for comfort, elegance, and style.
             </p>

@@ -7,8 +7,10 @@ import HeroSlider from '@/components/heroSlider';
 import ProductCard from "@/components/ProductCard";
 import ProductSection from "@/components/ProductSection";
 import ProductSlider from "@/components/productSlider";
-import CollectionStory from "@/components/sliderImages";
+import CollectionStory from "@/components/mobile/sliderImages";
+
 import TopPick from "@/components/TopPick";
+import DesktopUser from "@/components/desktop/desktoptUserProduct";
 
 export default function Home() {
   return (
@@ -18,7 +20,14 @@ export default function Home() {
       <ProductSlider />
       <ProductSection></ProductSection>
       <BestSeller />
-      <CollectionStory />
+        <div className="hidden md:block">
+        <DesktopUser/>
+      </div>
+
+      <div className="block md:hidden">
+        <CollectionStory />
+      </div>
+      
       <TopPick />
       <ClosingSections />
       <Footer />
