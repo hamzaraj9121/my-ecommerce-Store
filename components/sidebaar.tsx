@@ -2,77 +2,140 @@
 
 import { X } from "lucide-react";
 
-interface Props {
+interface SidebarProps {
   open: boolean;
-  setOpen: (value: boolean) => void;
+  setOpen: (open: boolean) => void;
 }
 
-const menus = [
+const menuItems = [
   "Home",
-  "Men",
-  "Women",
-  "Kids",
-  "Shoes",
-  "Accessories",
-  "New Arrival",
-  "Sale",
-  "Contact",
+  "Shawls",
+  "Stoles",
+  "Gift Sets",
+  "Kalamkari",
+  "Sozni Embroidery",
 ];
 
-export default function Sidebar({ open, setOpen }: Props) {
+export default function Sidebar({
+  open,
+  setOpen,
+}: SidebarProps) {
   return (
     <>
-      {/* Overlay */}
+      {/* OVERLAY */}
       <div
         onClick={() => setOpen(false)}
-        className={`fixed inset-0 bg-black/40 text-black transition-opacity duration-300 z-40
-          ${open ? "opacity-100 visible" : "opacity-0 invisible"}
+        className={`
+          fixed
+          inset-0
+          z-[60]
+          bg-black
+          transition-opacity
+          duration-1000
+          ${
+            open
+              ? "opacity-50 pointer-events-auto"
+              : "opacity-0 pointer-events-none"
+          }
         `}
       />
 
-      {/* Sidebar */}
-      <div
-        className={`fixed top-0  text-black left-0 h-screen bg-white z-50
-        transition-transform duration-300
-        w-[35%]
-        min-w-[300px]
-        max-w-[420px]
-        ${
-          open ? "translate-x-0" : "-translate-x-full"
-        }`}
+      {/* SIDEBAR */}
+      <aside
+        className={`
+          fixed
+          top-0
+          left-0
+          z-[70]
+          h-full
+          w-[82%]
+          max-w-[340px]
+          bg-white
+          shadow-2xl
+          transition-transform
+          duration-700
+          ease-in-out
+          ${
+            open
+              ? "translate-x-0"
+              : "-translate-x-full"
+          }
+        `}
       >
-        <div className=" flex justify-between items-center p-6 border-b">
 
-          <button onClick={() => setOpen(false)}>
-            <X size={30} />
-          </button>
+        {/* HEADER */}
+        <div className="h-16 flex items-center justify-between px-5 border-b">
 
-          
-          <h2 className="text-black font-sans text-2xl">
-            Menu
+          <h2 className="text-xl font-medium tracking-wider">
+            CLOTHIX
           </h2>
 
+          <button
+            onClick={() => setOpen(false)}
+            aria-label="Close menu"
+            className="
+              text-gray-800
+              transition-transform
+              duration-300
+              hover:rotate-90
+            "
+          >
+            <X size={25} />
+          </button>
 
         </div>
 
-        <div className="flex flex-col overflow-y-auto h-[calc(100vh-80px)]">
 
-          {menus.map((item) => (
-            <button
-              key={item}
-                  className="w-full text-left px-8 py-3
-                border-b border-gray-200
-                hover:bg-gray-100
-                text-small font-sans
-                transition"
-            >
-              {item}
-            </button>
-          ))}
+        {/* MENU */}
+        <nav className="px-6 py-10">
 
-        </div>
-       
-      </div>
+          <ul className="space-y-7">
+
+            {menuItems.map((item, index) => (
+
+              <li
+                key={item}
+                className={`
+                  transition-all
+                  duration-700
+                  ease-out
+                  ${
+                    open
+                      ? "opacity-100 translate-x-0"
+                      : "opacity-0 -translate-x-10"
+                  }
+                `}
+                style={{
+                  transitionDelay: open
+                    ? `${300 + index * 120}ms`
+                    : "0ms",
+                }}
+              >
+
+                <button
+                  onClick={() => setOpen(false)}
+                  className="
+                    text-lg
+                    text-gray-800
+                    font-light
+                    tracking-wide
+                    hover:text-gray-500
+                    transition-colors
+                    duration-300
+                  "
+                >
+                  {item}
+                </button>
+
+              </li>
+
+            ))}
+
+          </ul>
+
+        </nav>
+
+      </aside>
     </>
   );
 }

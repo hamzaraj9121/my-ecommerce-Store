@@ -66,7 +66,7 @@ export default function CollectionStory() {
             {/* Content */}
             <div className="text-center mt-6">
 
-              <h2 className="text-xl text-gray-600 font-light">
+              <h2 className="text-xl text-gray-black font-sans">
                 {item.title}
               </h2>
 
@@ -74,7 +74,8 @@ export default function CollectionStory() {
                 mt-4
                 text-sm
                 leading-6
-                text-gray-500
+                text-gray-600
+                font-sans
                 max-w-[340px]
                 mx-auto
               ">
@@ -88,6 +89,7 @@ export default function CollectionStory() {
                   py-3
                   bg-gray-500
                   text-white
+                  font
                   text-xs
                   rounded
                   hover:bg-gray-700

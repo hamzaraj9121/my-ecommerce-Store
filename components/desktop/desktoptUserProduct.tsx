@@ -28,7 +28,7 @@ const collections = [
     title: "Printed Shawls",
     description:
       "Our printed shawls feature beautiful floral and artistic patterns designed for everyday elegance and effortless styling.",
-    image: "/images/printed.jpg",
+    image: "/banners/img4.webp",
   },
 ];
 
@@ -63,100 +63,86 @@ export default function DesktopUser() {
   }, []);
 
   return (
-    <section className="w-full bg-white">
+    <section className="w-full bg-white md:px-8 lg:px-12 xl:px-16">
+  <div className="max-w-7xl mx-auto">
 
-      <div className="flex flex-col lg:flex-row">
+    <div className="flex flex-col lg:flex-row">
 
-        {/* LEFT IMAGE */}
-        <div className="lg:w-1/2 lg:sticky lg:top-0 lg:h-screen">
-
-          <div className="relative w-full h-[55vh] lg:h-full overflow-hidden">
-
-            {collections.map((item, index) => (
-              <img
-                key={item.image}
-                src={item.image}
-                alt={item.title}
-                className={`
-                  absolute inset-0
-                  w-full h-full
-                  object-cover
-                  transition-opacity duration-700
-                  ${
-                    activeIndex === index
-                      ? "opacity-100"
-                      : "opacity-0"
-                  }
-                `}
-              />
-            ))}
-
-          </div>
-
-        </div>
-
-
-        {/* RIGHT CONTENT */}
-        <div className="lg:w-1/2">
+      {/* LEFT IMAGE */}
+      <div className="lg:w-1/2 lg:sticky lg:top-0 lg:h-screen">
+        <div className="relative w-md h-[55vh] lg:h-full overflow-hidden">
 
           {collections.map((item, index) => (
-
-            <article
-              key={item.title}
-              data-collection-section
-              data-index={index}
-              className="
-                min-h-screen
-                flex
-                items-center
-                justify-center
-                px-8
-                sm:px-12
-                lg:px-16
-                xl:px-24
-                py-20
-              "
-            >
-
-              <div className="max-w-xl text-center">
-
-                <p className="text-sm tracking-[0.3em] text-gray-500 uppercase mb-5">
-                  Collection {index + 1}
-                </p>
-
-                <h2 className="text-3xl sm:text-4xl lg:text-5xl text-gray-700 font-light mb-8">
-                  {item.title}
-                </h2>
-
-                <p className="text-base sm:text-lg lg:text-xl leading-8 text-gray-500">
-                  {item.description}
-                </p>
-
-                <button
-                  className="
-                    mt-10
-                    px-10
-                    py-4
-                    bg-gray-600
-                    text-white
-                    rounded
-                    hover:bg-gray-800
-                    transition
-                  "
-                >
-                  Shop Now
-                </button>
-
-              </div>
-
-            </article>
-
+            <img
+              key={item.image}
+              src={item.image}
+              alt={item.title}
+              className={`
+                absolute inset-0
+                w-full h-full
+                object-cover
+                transition-opacity duration-700
+                ${activeIndex === index ? "opacity-100" : "opacity-0"}
+              `}
+            />
           ))}
 
         </div>
+      </div>
+
+      {/* RIGHT CONTENT */}
+      <div className="lg:w-1/2">
+
+        {collections.map((item, index) => (
+          <article
+            key={item.title}
+            data-collection-section
+            data-index={index}
+            className="
+              min-h-screen
+              flex items-center justify-center
+              px-8 lg:px-12 xl:px-16
+              py-20
+            "
+          >
+
+            <div className="max-w-xl text-center">
+
+              <p className="text-sm tracking-[0.3em] text-gray-500 uppercase mb-5">
+                Collection {index + 1}
+              </p>
+
+              <h2 className="text-2xl lg:text-3xl xl:text-4xl text-gray-700 font-light mb-6">
+                {item.title}
+              </h2>
+
+              <p className="text-base lg:text-lg xl:text-xl leading-8 text-gray-500">
+                {item.description}
+              </p>
+
+              <button
+                className="
+                  mt-8
+                  px-8 py-3
+                  bg-gray-600 text-white
+                  rounded
+                  hover:bg-gray-800
+                  transition
+                "
+              >
+                Shop Now
+              </button>
+
+            </div>
+
+          </article>
+        ))}
 
       </div>
 
-    </section>
+    </div>
+
+  </div>
+</section>
   );
 }
