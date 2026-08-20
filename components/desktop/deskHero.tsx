@@ -7,7 +7,7 @@ const images = [
   "/banners/Pashmoda_Desktop_Banner.webp",
   "/banners/newBaner.jpg",
   "/banners/pashmuda-collection.webp",
-  "/banners/banner4.jpg",
+  "/banners/desktop/download.webp"
 ];
 
 export default function HeroSlider() {
