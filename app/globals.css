@@ -63,3 +63,43 @@ animation:marquee 30s linear infinite;
 .animate-marquee:hover{
 animation-play-state:paused;
 }
+
+@keyframes testimonialUp {
+  from {
+    opacity: 0;
+    transform: translateY(35px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.testimonial-up {
+  animation: testimonialUp 700ms ease-out both;
+}
+
+@keyframes info-marquee {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-info-marquee {
+  animation: info-marquee 20s linear infinite;
+}
+
+/* Hide horizontal scrollbar but keep scrolling */
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
