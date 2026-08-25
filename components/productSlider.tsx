@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef } from "react";
-
+import { useEffect, useState } from "react";
+import ProductInfo from "./productSliderC";
 
 interface Product {
   id: number;
   title: string;
   video: string;
+  image: string;
 }
 
 const products: Product[] = [
@@ -14,208 +15,315 @@ const products: Product[] = [
     id: 1,
     video: "/ads/adsadvertise.mp4",
     title: "Sozni Shawl",
+    image: "/products/img10.webp"
   },
   {
     id: 2,
     video: "/ads/adsforbox.mp4",
     title: "Kalamkari Shawl",
+    image: "/products/img11.webp"
   },
   {
     id: 3,
     video: "/ads/adsframe.mp4",
     title: "Pashmina Shawl",
+    image: "/products/img12.webp"
   },
   {
     id: 4,
     video: "/ads/ads4.mp4",
     title: "Embroidered Shawl",
+    image: "/products/img13.webp"
   },
   {
     id: 5,
     video: "/ads/adsVideo.mp4",
     title: "Luxury Shawl",
+    image: "/products/img14.webp"
   },
   {
     id: 6,
     video: "/ads/adsframe.mp4",
     title: "Winter Collection",
+    image: "/products/img15.webp"
   },
 ];
 
 export default function ProductSlider() {
- 
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+
+  // Close viewer with Escape
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setSelectedIndex(null);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
+  // Prevent background scrolling while viewer is open
+  useEffect(() => {
+    if (selectedIndex !== null) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [selectedIndex]);
 
   return (
-    <section className=" overflow-hidden bg-[#f5f5f5]">
+    <>
+      <section className="w-full bg-white py-14 overflow-hidden">
 
-      {/* HEADING */}
-      <div className="text-center mb-8 px-4">
+        {/* Heading */}
+        <div className="text-center mb-8 px-4">
+          <p className="text-sm uppercase tracking-[4px] text-gray-500">
+            Trending Collection
+          </p>
 
-       
+          <h2 className="mt-2 text-2xl md:text-3xl text-gray-800">
+            Explore Our Shawl Collection
+          </h2>
+        </div>
 
-       
 
-      </div>
-
-
-      {/* SLIDER */}
-    <div
+        {/* VIDEO CARDS */}
+       {/* VIDEO PRODUCTS */}
+<div
   className="
-    flex
+    grid
+    grid-cols-2
     gap-3
-    md:gap-5
-    overflow-x-auto
-    overflow-y-hidden
     px-4
+
+    md:flex
+    md:gap-5
+    md:overflow-x-auto
+    md:overflow-y-hidden
     md:px-6
-    cursor-grab
-    active:cursor-grabbing
-    select-none
+
     snap-x
     snap-mandatory
     hide-scrollbar
   "
 >
+  {products.map((product, index) => (
+    <div
+      key={product.id}
+      onClick={() => setSelectedIndex(index)}
+      className="
+        relative
+        w-full
+        h-[260px]
+        overflow-hidden
+        rounded-lg
+        bg-gray-100
+        cursor-pointer
+        group
 
-        {products.map((product) => (
+        md:flex-none
+        md:w-[calc((100vw-120px)/5)]
+        md:h-[360px]
+        md:snap-start
+      "
+    >
 
-          <div
-            key={product.id}
+      {/* VIDEO */}
+      <video
+        src={product.video}
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        className="
+          absolute
+          inset-0
+          w-full
+          h-full
+          object-cover
+          transition-transform
+          duration-500
+          group-hover:scale-105
+        "
+      />
+
+      {/* DARK OVERLAY */}
+      <div
+        className="
+          absolute
+          inset-0
+          bg-black/10
+          group-hover:bg-black/20
+          transition
+        "
+      />
+
+      {/* PRODUCT INFORMATION */}
+      <ProductInfo
+        product={product}
+        onAddToCart={() => {
+          console.log("Add to cart:", product.id);
+        }}
+      />
+
+    </div>
+  ))}
+</div>
+      
+
+      </section>
+
+
+      {/* FULL SCREEN VIDEO VIEWER */}
+      {selectedIndex !== null && (
+        <div className="fixed inset-0 z-[100] bg-black">
+
+          {/* CLOSE BUTTON */}
+          <button
+            type="button"
+            onClick={() => setSelectedIndex(null)}
+            aria-label="Close video viewer"
             className="
-              relative
-              flex-none
-
-              w-[calc((100vw-28px)/2)]
-              md:w-[calc((100vw-120px)/5)]
-
-              h-[260px]
-              md:h-[360px]
-
-              overflow-hidden
-            
-              snap-start
-              group
+              fixed
+              top-4
+              right-4
+              z-[110]
+              w-10
+              h-10
+              rounded-full
+              bg-white/20
+              backdrop-blur-md
+              text-white
+              text-2xl
+              flex
+              items-center
+              justify-center
+              hover:bg-white/30
+              transition
             "
           >
-
-            {/* VIDEO */}
-            <video
-              src={product.video}
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="metadata"
-              className="
-                absolute
-                inset-0
-                w-full
-                h-full
-                object-cover
-                transition-transform
-                duration-500
-                group-hover:scale-105
-              "
-            />
+            ×
+          </button>
 
 
-            {/* DARK OVERLAY */}
-            <div
-              className="
-                absolute
-                inset-0
-             
-                transition-all
-                duration-300
-              "
-            />
+          {/* MOBILE VIEWER
+              Vertical bottom → top
+          */}
+          <div
+            className="
+              md:hidden
+              h-screen
+              w-full
+              overflow-y-auto
+              snap-y
+              snap-mandatory
+              hide-scrollbar
+            "
+          >
+            {products.map((product) => (
+             <div
+  key={product.id}
+  className="
+    relative
+    w-full
+    h-screen
+    flex-none
+    snap-start
+    snap-always
+  "
+>
+  <video
+    src={product.video}
+    autoPlay
+    muted
+    loop
+    playsInline
+    controls
+    className="
+      w-full
+      h-full
+      object-cover
+    "
+  />
 
-
-            {/* PRODUCT NAME */}
-            <div
-              className="
-                absolute
-                bottom-0
-                left-0
-                right-0
-                p-4
-                bg-gradient-to-t
-                from-black/60
-                to-transparent
-              "
-            >
-
-              <p className="text-white text-sm md:text-base">
-                {product.title}
-              </p>
-
-            </div>
-
+  {/* PRODUCT INFORMATION */}
+  <ProductInfo
+    product={product}
+    onAddToCart={() => {
+      console.log("Add to cart:", product.id);
+    }}
+  />
+</div>
+            ))}
           </div>
 
-        ))}
 
-      </div>
-      {/* INFORMATION SLIDER */}
-<div className="w-full overflow-hidden bg-[#f5f5f5] border-y border-gray-200 mt-12">
+          {/* TABLET + LAPTOP VIEWER
+              Horizontal left ↔ right
+          */}
+          <div
+            className="
+              hidden
+              md:flex
+              h-screen
+              w-full
+              overflow-x-auto
+              overflow-y-hidden
+              snap-x
+              snap-mandatory
+              hide-scrollbar
+            "
+          >
+            {products.map((product) => (
+              <div
+  key={product.id}
+  className="
+    relative
+    w-screen
+    h-screen
+    flex-none
+    snap-center
+    snap-always
+  "
+>
+  <video
+    src={product.video}
+    autoPlay
+    muted
+    loop
+    playsInline
+    controls
+    className="
+      w-full
+      h-full
+      object-contain
+      bg-black
+    "
+  />
 
-  <div className="flex w-max animate-info-marquee">
-
-    {/* First set */}
-    <div className="flex items-center">
-
-      <div className="px-10 py-4 text-sm md:text-base tracking-wide text-gray-700 whitespace-nowrap">
-        INDIA
-      </div>
-
-      <div className="px-10 py-4 text-sm md:text-base tracking-wide text-gray-700 whitespace-nowrap">
-        HANDCRAFTED IN INDIA
-      </div>
-
-      <div className="px-10 py-4 text-sm md:text-base tracking-wide text-gray-700 whitespace-nowrap">
-        PREMIUM QUALITY
-      </div>
-
-      <div className="px-10 py-4 text-sm md:text-base tracking-wide text-gray-700 whitespace-nowrap">
-        HANDMADE WITH LOVE
-      </div>
-
-      <div className="px-10 py-4 text-sm md:text-base tracking-wide text-gray-700 whitespace-nowrap">
-        LUXURY SHAWLS
-      </div>
-
-    </div>
-
-
-    {/* Duplicate set for continuous scrolling */}
-    <div className="flex items-center">
-
-      <div className="px-10 py-4 text-sm md:text-base tracking-wide text-gray-700 whitespace-nowrap">
-        INDIA
-      </div>
-
-      <div className="px-10 py-4 text-sm md:text-base tracking-wide text-gray-700 whitespace-nowrap">
-        HANDCRAFTED IN INDIA
-      </div>
-
-      <div className="px-10 py-4 text-sm md:text-base tracking-wide text-gray-700 whitespace-nowrap">
-        PREMIUM QUALITY
-      </div>
-
-      <div className="px-10 py-4 text-sm md:text-base tracking-wide text-gray-700 whitespace-nowrap">
-        HANDMADE WITH LOVE
-      </div>
-
-      <div className="px-10 py-4 text-sm md:text-base tracking-wide text-gray-700 whitespace-nowrap">
-        LUXURY SHAWLS
-      </div>
-
-    </div>
-
-  </div>
-
+  {/* PRODUCT INFORMATION */}
+  <ProductInfo
+    product={product}
+    onAddToCart={() => {
+      console.log("Add to cart:", product.id);
+    }}
+  />
 </div>
+            ))}
+          </div>
 
-    </section>
+        </div>
+      )}
+    </>
   );
 }
