@@ -111,3 +111,36 @@ animation-play-state:paused;
 .hide-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* HERO IMAGE PULL BACK */
+@keyframes hero-pullback {
+  0% {
+    transform: scale(1.15);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-hero-pullback {
+  animation: hero-pullback 1.5s ease-out;
+}
+
+
+/* SHOP NOW BOTTOM TO TOP */
+@keyframes shop-button {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 80px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.animate-shop-button {
+  animation: shop-button 1s ease-out 0.4s both;
+}
