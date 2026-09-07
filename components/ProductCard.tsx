@@ -7,10 +7,12 @@ import { useEffect, useState } from "react";
 interface Product {
   id: number;
   name: string;
-  price: string;
-  oldPrice?: string;
+  price: number;
+  oldPrice?: number;
   image: string;
   description: string;
+  rating: number;
+  reviews: number;
 }
 
 export default function ProductCard({ product }: { product: Product }) {
@@ -37,7 +39,7 @@ export default function ProductCard({ product }: { product: Product }) {
             src={product.image}
             alt={product.name}
             fill
-            className="object-cover transition duration-500 group-hover:scale-105"
+            className="object-cover transition-transform duration-500 group-hover:scale-[0.97]"
           />
 
           <div className="absolute inset-x-0 bottom-0 flex justify-center pb-4 opacity-0 transition duration-300 md:group-hover:opacity-100">
@@ -53,12 +55,37 @@ export default function ProductCard({ product }: { product: Product }) {
 
         <div className="px-5 pb-5 pt-4">
           <h3 className="text-md font-sans tracking-tight text-slate-900">{product.name}</h3>
+          <p className="mt-1 h-10 max-w-[200px] overflow-hidden text-sm leading-5 text-gray-500 line-clamp-2">{product.description}</p>
+          <div className="flex items-center gap-2 mt-2">
+  <div className="flex items-center">
+    {[1, 2, 3, 4, 5].map((star) => (
+      <span
+        key={star}
+        className={
+          star <= Math.round(product.rating)
+            ? "text-yellow-500 text-sm"
+            : "text-gray-300 text-sm"
+        }
+      >
+        ★
+      </span>
+    ))}
+  </div>
 
+  <span className="text-sm text-gray-600">
+    {product.rating}
+  </span>
+
+  <span className="text-sm text-gray-400">
+    ({product.reviews})
+  </span>
+</div>
           <div className="mt-2 flex flex-col gap-1">
             {product.oldPrice ? (
               <span className="text-sm font-sans text-slate-400 line-through">{product.oldPrice}</span>
             ) : null}
             <span className="text-1xl font-bold font-sans text-black">{product.price}</span>
+            
           </div>
 
       <button

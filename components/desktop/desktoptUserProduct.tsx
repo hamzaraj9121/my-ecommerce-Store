@@ -120,18 +120,55 @@ export default function DesktopUser() {
                 {item.description}
               </p>
 
-              <button
-                className="
-                  mt-8
-                  px-8 py-3
-                  bg-gray-600 text-white
-                  rounded
-                  hover:bg-gray-800
-                  transition
-                "
-              >
-                Shop Now
-              </button>
+             <button
+  type="button"
+  className="
+    group
+    relative
+    overflow-hidden
+
+    mt-8
+    px-8 py-3
+
+    rounded
+    border
+    border-gray-600
+
+    bg-white
+    text-white
+  "
+>
+  {/* Gray background disappears LEFT → RIGHT */}
+  <span
+    className="
+      absolute
+      inset-0
+      bg-gray-600
+
+      origin-right
+      scale-x-100
+      group-hover:scale-x-0
+
+      transition-transform
+      duration-500
+      ease-in-out
+    "
+  />
+
+  {/* Text */}
+  <span
+    className="
+      relative
+      z-10
+      text-white
+      group-hover:text-gray-600
+      transition-colors
+      duration-500
+    "
+  >
+    Shop Now
+  </span>
+</button>
 
             </div>
 
