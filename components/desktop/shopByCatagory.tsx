@@ -122,24 +122,39 @@ export default function ShopByCategory() {
                 </h3>
 
                 {/* BUTTON */}
-                <button
-                  className="
-                    mt-7
-                    bg-white
-                    text-gray-800
-                    px-6
-                    py-3
-                    rounded
-                    text-base
-                    md:text-lg
-                    hover:bg-gray-100
-                    transition
-                    duration-300
-                  "
-                >
-                  {category.button}
-                </button>
+  <button
+  className="
+    group relative overflow-hidden
+    px-5 py-2
+    rounded-md
+    border border-white
+    text-lg
+  "
+>
+  {/* White background */}
+  <span
+    className="
+      absolute inset-0
+      bg-white
+      origin-left
+      scale-x-100
+      group-hover:scale-x-0
+      transition-transform duration-500 ease-in-out
+    "
+  />
 
+  {/* Text */}
+  <span
+    className="
+      relative z-10
+      text-black
+      group-hover:text-white
+      transition-colors duration-300
+    "
+  >
+    {category.button}
+  </span>
+</button>
               </div>
 
             </div>

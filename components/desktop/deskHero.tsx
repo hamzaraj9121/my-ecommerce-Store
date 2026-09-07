@@ -36,40 +36,64 @@ export default function HeroSlider() {
           animate-hero-pullback"
   />
 
-       <button
-        key={`button-${current}`}
-        type="button"
-        className="
-          absolute
+<button
+  key={`button-${current}`}
+  type="button"
+  className="
+    group
+    absolute
+    bottom-16
+    left-1/2
+    -translate-x-1/2  
 
-          bottom-16
-          left-1/2
-          -translate-x-1/2
+    overflow-hidden
+    px-10
+    py-3
 
-          px-10
-          py-3
+    border
+    border-white
+    bg-transparent
+    text-black
 
-          bg-white
-          text-black
+    text-sm
+    uppercase
+    tracking-widest
+    font-medium
 
-          text-sm
-          uppercase
-          tracking-widest
-          font-medium
+    shadow-md
+  "
+>
+  {/* White background that disappears LEFT → RIGHT */}
+  <span
+    className="
+      absolute
+      inset-0
+      bg-white
 
-          shadow-md
+      origin-right
+      scale-x-100
+      group-hover:scale-x-0
 
-          hover:bg-black
-          hover:text-white
+      transition-transform
+      duration-500
+      ease-in-out
+    "
+  />
 
-          transition-all
-          duration-300
-
-          animate-shop-button
-        "
-      >
-        Shop Now
-      </button>
+  {/* Text */}
+  <span
+    className="
+      relative
+      z-10
+      text-black
+      group-hover:text-white
+      transition-colors
+      duration-500
+    "
+  >
+    Shop Now
+  </span>
+</button>
 
   {/* Dots */}
   <div className="absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 sm:gap-3">
