@@ -103,3 +103,26 @@ animation-play-state:paused;
 .hide-scrollbar::-webkit-scrollbar {
   display: none;
 }
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* HERO IMAGE PULL BACK */
+@keyframes hero-pullback {
+  0% {
+    transform: scale(1.15);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-hero-pullback {
+  animation: hero-pullback 1.5s ease-out;
+}

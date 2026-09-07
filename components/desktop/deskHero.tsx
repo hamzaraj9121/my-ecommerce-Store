@@ -31,8 +31,69 @@ export default function HeroSlider() {
   <img
     src={images[current]}
     alt="Ladies shawl collection"
-    className="w-full h-auto block"
+    className="w-full h-auto 
+          block
+          animate-hero-pullback"
   />
+
+<button
+  key={`button-${current}`}
+  type="button"
+  className="
+    group
+    absolute
+    bottom-16
+    left-1/2
+    -translate-x-1/2  
+
+    overflow-hidden
+    px-10
+    py-3
+
+    border
+    border-white
+    bg-transparent
+    text-black
+
+    text-sm
+    uppercase
+    tracking-widest
+    font-medium
+
+    shadow-md
+  "
+>
+  {/* White background that disappears LEFT → RIGHT */}
+  <span
+    className="
+      absolute
+      inset-0
+      bg-white
+
+      origin-right
+      scale-x-100
+      group-hover:scale-x-0
+
+      transition-transform
+      duration-500
+      ease-in-out
+    "
+  />
+
+  {/* Text */}
+  <span
+    className="
+      relative
+      z-10
+      text-black
+      group-hover:text-white
+      transition-colors
+      duration-500
+    "
+  >
+    Shop Now
+  </span>
+</button>
 
   {/* Dots */}
   <div className="absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 sm:gap-3">
