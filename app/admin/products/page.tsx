@@ -6,7 +6,6 @@ import {
   ProductType,
   ToastType,
   ViewMode,
-  INITIAL_PRODUCTS,
   ToastNotification,
   ProductsHeader,
   ProductsAnalytics,
@@ -54,17 +53,14 @@ export default function AdminProductsPage() {
       const res = await fetch("/api/products");
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
-          setProducts(data);
-        } else {
-          setProducts(INITIAL_PRODUCTS);
-        }
+        setProducts(Array.isArray(data) ? data : []);
       } else {
-        setProducts(INITIAL_PRODUCTS);
+        throw new Error("Failed to fetch products");
       }
-    } catch (err) {
-      console.warn("Could not load API products, using fallback data", err);
-      setProducts(INITIAL_PRODUCTS);
+    } catch (error) {
+      console.error("Could not load API products:", error);
+      setProducts([]);
+      showToast("Could not load products from MongoDB", "error");
     } finally {
       setLoading(false);
     }
@@ -165,37 +161,21 @@ export default function AdminProductsPage() {
         body: JSON.stringify(newProductPayload),
       });
 
-      let createdProduct: ProductType;
-
-      if (res.ok) {
-        createdProduct = await res.json();
-      } else {
-        // Fallback for client side preview if DB endpoint is unavailable
-        createdProduct = {
-          ...newProductPayload,
-          _id: "local-" + Date.now(),
-          slug: name.toLowerCase().replace(/\s+/g, "-") + "-" + Date.now().toString(36),
-          createdAt: new Date().toISOString(),
-        };
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => null);
+        throw new Error(
+          errorData?.error || errorData?.message || "Failed to create product"
+        );
       }
 
+      const createdProduct: ProductType = await res.json();
       setProducts((prev) => [createdProduct, ...prev]);
       showToast(`Product "${createdProduct.name}" added successfully!`);
       resetForm();
       setIsModalOpen(false);
     } catch (error) {
       console.error("Error creating product:", error);
-      // Local fallback on network error
-      const createdProduct: ProductType = {
-        ...newProductPayload,
-        _id: "local-" + Date.now(),
-        slug: name.toLowerCase().replace(/\s+/g, "-") + "-" + Date.now().toString(36),
-        createdAt: new Date().toISOString(),
-      };
-      setProducts((prev) => [createdProduct, ...prev]);
-      showToast(`Product "${createdProduct.name}" added successfully!`);
-      resetForm();
-      setIsModalOpen(false);
+      showToast(error instanceof Error ? error.message : "Failed to create product", "error");
     } finally {
       setIsSubmitting(false);
     }
