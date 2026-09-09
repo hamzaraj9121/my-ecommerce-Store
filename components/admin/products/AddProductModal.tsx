@@ -17,6 +17,7 @@ import { PRESET_CATEGORIES, SAMPLE_IMAGE_PRESETS } from "./data";
 
 interface AddProductModalProps {
   isOpen: boolean;
+  isEditing: boolean;
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
   // Form values
@@ -51,6 +52,7 @@ interface AddProductModalProps {
 
 export const AddProductModal: React.FC<AddProductModalProps> = ({
   isOpen,
+    isEditing,
   onClose,
   onSubmit,
   name,
@@ -92,7 +94,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
       />
 
       {/* Modal Card */}
-      <div className="relative w-full max-w-3xl border border-slate-700/80 rounded-3xl shadow-2xl overflow-hidden z-10 my-8 flex flex-col max-h-[90vh]">
+      <div className="relative w-full max-w-3xl  border border-slate-700/80 rounded-3xl shadow-2xl overflow-hidden z-10 my-8 flex flex-col max-h-[90vh]">
         {/* Modal Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-slate-800 bg-white sticky top-0 z-20">
           <div className="flex items-center gap-3">
@@ -100,7 +102,9 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
               <Package className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-black">Create New Product</h2>
+              <h2 className="text-xl font-bold text-black">
+                {isEditing ? "Edit Product" : "Create New Product"}
+              </h2>
               <p className="text-xs text-slate-400">
                 Fill in the product parameters, images, and inventory stock details.
               </p>
@@ -116,7 +120,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
         </div>
 
         {/* Modal Form Content */}
-        <form onSubmit={onSubmit} className="p-6 overflow-y-auto space-y-6 flex-1">
+        <form onSubmit={onSubmit} className="p-6 overflow-y-auto bg-slate-100 space-y-6 flex-1">
           {/* SECTION 1: PRODUCT INFORMATION */}
           <div className="space-y-4">
             <h3 className="text-xs font-bold text-red-600 uppercase tracking-wider flex items-center gap-1.5">
@@ -439,7 +443,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
           </div>
 
           {/* MODAL ACTION BUTTONS */}
-          <div className="flex items-center justify-end gap-3 pt-6 border-t border-slate-800 sticky bottom-0 py-3 z-20">
+          <div className="flex items-center justify-end gap-3 pt-6  sticky bottom-0 py-3 z-20">
             <button
               type="button"
               onClick={onClose}
@@ -458,7 +462,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                 </>
               ) : (
                 <>
-                  <Check className="w-4 h-4" /> Save Product
+                  <Check className="w-4 h-4" /> {isEditing ? "Edit Product" : "Save Product"}
                 </>
               )}
             </button>

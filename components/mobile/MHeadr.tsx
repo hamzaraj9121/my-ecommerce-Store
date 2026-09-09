@@ -8,12 +8,18 @@ import {
   ShoppingCart,
   User,
 } from "lucide-react";
-
-import Sidebar from './../sidebaar'
+import { useRouter } from "next/navigation";
+import { useSelector } from "react-redux";
+import Sidebar from "./../sidebaar";
+import type { RootState } from "@/store/store";
 
 export default function MHeadr() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const router = useRouter();
+  const cartItemCount = useSelector((state: RootState) =>
+    state.cart.items.reduce((total, item) => total + item.quantity, 0)
+  );
 
   useEffect(() => {
     const handleScroll = () => {
@@ -101,6 +107,8 @@ export default function MHeadr() {
 
             {/* CART */}
             <button
+              type="button"
+              onClick={() => router.push("/cart")}
               aria-label="Shopping cart"
               className="relative text-black"
             >
@@ -109,24 +117,13 @@ export default function MHeadr() {
                 strokeWidth={1.8}
               />
 
-              <span
-                className="
-                  absolute
-                  -top-2
-                  -right-2
-                  w-4
-                  h-4
-                  rounded-full
-                  bg-red-500
-                  text-white
-                  text-[9px]
-                  flex
-                  items-center
-                  justify-center
-                "
-              >
-                2
-              </span>
+              {cartItemCount > 0 && (
+                <span
+                  className="absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[9px] text-white"
+                >
+                  {cartItemCount > 99 ? "99+" : cartItemCount}
+                </span>
+              )}
             </button>
 
 

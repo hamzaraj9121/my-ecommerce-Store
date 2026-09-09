@@ -1,17 +1,20 @@
 "use client";
 
 import React from "react";
-import { Trash2 } from "lucide-react";
+import { Edit, Trash2 } from "lucide-react";
+
 import { ProductType } from "./types";
 
 interface ProductTableViewProps {
   products: ProductType[];
   onDeleteProduct: (id?: string) => void;
+  onEditProduct: (product: ProductType) => void;
 }
 
 export const ProductTableView: React.FC<ProductTableViewProps> = ({
   products,
   onDeleteProduct,
+  onEditProduct,
 }) => {
   return (
     <div className="bg-slate-800/80 border border-slate-700/80 rounded-2xl overflow-hidden shadow-xl">
@@ -97,7 +100,14 @@ export const ProductTableView: React.FC<ProductTableViewProps> = ({
                   )}
                 </td>
 
-                <td className="px-6 py-4 text-right">
+                <td className="sticky right-0 bg-white px-6 py-4 text-right shadow-[-6px_0_12px_rgba(255,255,255,0.8)]">
+                  <button
+                    onClick={() => onEditProduct(product)}
+                    className="p-2 text-slate-400 hover:text-indigo-400 rounded-lg transition"
+                    title="Edit product"
+                  >
+                    <Edit className="w-4 h-4" />
+                  </button>
                   <button
                     onClick={() => onDeleteProduct(product._id)}
                     className="p-2 text-slate-400 hover:text-rose-400 rounded-lg transition"

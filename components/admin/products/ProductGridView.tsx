@@ -1,17 +1,19 @@
 "use client";
 
 import React from "react";
-import { Trash2, Image as ImageIcon } from "lucide-react";
+import { Edit, Image as ImageIcon, Trash2 } from "lucide-react";
 import { ProductType } from "./types";
 
 interface ProductGridViewProps {
   products: ProductType[];
   onDeleteProduct: (id?: string) => void;
+  onEditProduct: (product: ProductType) => void;
 }
 
 export const ProductGridView: React.FC<ProductGridViewProps> = ({
   products,
   onDeleteProduct,
+  onEditProduct,
 }) => {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -50,14 +52,23 @@ export const ProductGridView: React.FC<ProductGridViewProps> = ({
                 )}
               </div>
 
-              {/* Delete button on hover */}
-              <button
-                onClick={() => onDeleteProduct(product._id)}
-                className="absolute top-3 right-3 p-2 rounded-xl bg-slate-900/80 text-slate-300 hover:text-rose-400 hover:bg-slate-900 backdrop-blur-md opacity-0 group-hover:opacity-100 transition-all duration-200"
-                title="Delete Product"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              {/* Product actions */}
+              <div className="absolute top-3 right-3 flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all duration-200">
+                <button
+                  onClick={() => onEditProduct(product)}
+                  className="p-2 rounded-xl bg-slate-900/80 text-slate-300 hover:text-indigo-300 hover:bg-slate-900 backdrop-blur-md"
+                  title="Edit Product"
+                >
+                  <Edit className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => onDeleteProduct(product._id)}
+                  className="p-2 rounded-xl bg-slate-900/80 text-slate-300 hover:text-rose-400 hover:bg-slate-900 backdrop-blur-md"
+                  title="Delete Product"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
 
               {/* Image count badge */}
               {product.images.length > 1 && (
@@ -78,7 +89,7 @@ export const ProductGridView: React.FC<ProductGridViewProps> = ({
                 </span>
               </div>
 
-              <h3 className="font-bold text-black text-base line-clamp-1 group-hover:text-indigo-300 transition-colors">
+              <h3 className="font-bold text-black text-base line-clamp-1 ">
                 {product.name}
               </h3>
 
@@ -107,7 +118,7 @@ export const ProductGridView: React.FC<ProductGridViewProps> = ({
           <div className="p-4 pt-0 border-t border-slate-700/40 mt-2 flex items-center justify-between">
             <div>
               <div className="flex items-baseline gap-2">
-                <span className="text-lg font-bold text-black">
+                <span className="text-lg font-bold text-red-500">
                   ${product.discountPrice ? product.discountPrice.toFixed(2) : product.price.toFixed(2)}
                 </span>
                 {product.discountPrice && (

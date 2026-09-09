@@ -1,0 +1,87 @@
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+
+export interface CartItem {
+  productId: string;
+  name: string;
+  slug: string;
+  image: string;
+  price: number;
+  quantity: number;
+  size: string;
+  color: string;
+  maxQuantity: number;
+}
+
+interface CartState {
+  items: CartItem[];
+}
+
+const initialState: CartState = {
+  items: [],
+};
+
+const cartSlice = createSlice({
+  name: "cart",
+  initialState,
+  reducers: {
+    addToCart: (state, action: PayloadAction<CartItem>) => {
+      const item = action.payload;
+      const existingItem = state.items.find(
+        (cartItem) =>
+          cartItem.productId === item.productId &&
+          cartItem.size === item.size &&
+          cartItem.color === item.color
+      );
+
+      if (existingItem) {
+        existingItem.quantity = Math.min(
+          existingItem.quantity + item.quantity,
+          existingItem.maxQuantity
+        );
+        existingItem.maxQuantity = item.maxQuantity;
+        return;
+      }
+
+      state.items.push({
+        ...item,
+        quantity: Math.min(item.quantity, item.maxQuantity),
+      });
+    },
+    updateQuantity: (
+      state,
+      action: PayloadAction<{ productId: string; size: string; color: string; quantity: number }>
+    ) => {
+      const item = state.items.find(
+        (cartItem) =>
+          cartItem.productId === action.payload.productId &&
+          cartItem.size === action.payload.size &&
+          cartItem.color === action.payload.color
+      );
+
+      if (item) {
+        item.quantity = Math.max(
+          1,
+          Math.min(action.payload.quantity, item.maxQuantity)
+        );
+      }
+    },
+    removeFromCart: (
+      state,
+      action: PayloadAction<{ productId: string; size: string; color: string }>
+    ) => {
+      state.items = state.items.filter(
+        (item) =>
+          item.productId !== action.payload.productId ||
+          item.size !== action.payload.size ||
+          item.color !== action.payload.color
+      );
+    },
+    clearCart: (state) => {
+      state.items = [];
+    },
+  },
+});
+
+export const { addToCart, updateQuantity, removeFromCart, clearCart } =
+  cartSlice.actions;
+export default cartSlice.reducer;
