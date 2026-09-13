@@ -85,7 +85,7 @@ export default function CustomerTestimonials() {
       font-light
       text-gray-900
     ">
-      "{activeTestimonial.message}"
+      &quot;{activeTestimonial.message}&quot;
     </p>
   </div>
 

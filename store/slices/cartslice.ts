@@ -14,10 +14,12 @@ export interface CartItem {
 
 interface CartState {
   items: CartItem[];
+  isCartOpen: boolean;
 }
 
 const initialState: CartState = {
   items: [],
+  isCartOpen: false,
 };
 
 const cartSlice = createSlice({
@@ -26,6 +28,10 @@ const cartSlice = createSlice({
   reducers: {
     addToCart: (state, action: PayloadAction<CartItem>) => {
       const item = action.payload;
+      if (!item.productId || !item.name || !item.slug || item.maxQuantity < 1) {
+        return;
+      }
+
       const existingItem = state.items.find(
         (cartItem) =>
           cartItem.productId === item.productId &&
@@ -79,9 +85,22 @@ const cartSlice = createSlice({
     clearCart: (state) => {
       state.items = [];
     },
+    openCart: (state) => {
+      state.isCartOpen = true;
+    },
+    closeCart: (state) => {
+      state.isCartOpen = false;
+    },
   },
 });
 
-export const { addToCart, updateQuantity, removeFromCart, clearCart } =
+export const {
+  addToCart,
+  updateQuantity,
+  removeFromCart,
+  clearCart,
+  openCart,
+  closeCart,
+} =
   cartSlice.actions;
 export default cartSlice.reducer;

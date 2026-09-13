@@ -7,10 +7,17 @@ import {
   ShoppingCart,
   User,
 } from "lucide-react";
+import { useDispatch, useSelector } from "react-redux";
+import { openCart } from "@/store/slices/cartslice";
+import type { AppDispatch } from "@/store/store";
+import type { RootState } from "@/store/store";
 
 export default function DHeader() {
   const [scrolled, setScrolled] = useState(false);
-
+  const dispatch = useDispatch<AppDispatch>();
+  const cartItemCount = useSelector((state: RootState) =>
+    state.cart.items.reduce((total, item) => total + item.quantity, 0)
+  );
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 20);
@@ -159,6 +166,7 @@ export default function DHeader() {
             {/* CART */}
             <button
               aria-label="Shopping cart"
+              onClick={() => dispatch(openCart())}
               className="
                 relative
                 text-gray-800
@@ -172,24 +180,11 @@ export default function DHeader() {
                 strokeWidth={1.7}
               />
 
-              <span
-                className="
-                  absolute
-                  -top-2
-                  -right-2
-                  w-4
-                  h-4
-                  rounded-full
-                  bg-red-500
-                  text-white
-                  text-[9px]
-                  flex
-                  items-center
-                  justify-center
-                "
-              >
-                2
-              </span>
+              {cartItemCount > 0 && (
+                <span className="absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[9px] text-white">
+                  {cartItemCount > 99 ? "99+" : cartItemCount}
+                </span>
+              )}
 
             </button>
 

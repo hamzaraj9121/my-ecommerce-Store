@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useDispatch } from "react-redux";
-import { addToCart } from "@/store/slices/cartslice";
+import { addToCart, openCart } from "@/store/slices/cartslice";
 import type { AppDispatch } from "@/store/store";
 
 interface ProductType {
@@ -34,6 +34,7 @@ export default function ProductGallery({
   const [selectedImage, setSelectedImage] = useState(0);
   const availableColors = product.colors?.length ? product.colors : ["Default"];
   const availableSizes = product.sizes?.length ? product.sizes : ["Free Size"];
+  const stock = typeof product.stock === "number" ? product.stock : 1;
   const [selectedColor, setSelectedColor] = useState(availableColors[0]);
   const [selectedSize, setSelectedSize] = useState(availableSizes[0]);
   const [quantity, setQuantity] = useState(1);
@@ -55,10 +56,10 @@ export default function ProductGallery({
   };
 
   const handleAddToCart = () => {
-    if (product.stock === 0) return;
+    if (!product._id || stock < 1) return;
 
     dispatch(addToCart({
-      productId: product._id,
+      productId: String(product._id),
       name: product.name,
       slug: product.slug,
       image: product.images[0] ?? "",
@@ -66,8 +67,9 @@ export default function ProductGallery({
       quantity,
       size: selectedSize,
       color: selectedColor,
-      maxQuantity: product.stock,
+      maxQuantity: stock,
     }));
+    dispatch(openCart());
     setCartMessage("Added to cart");
   };
 

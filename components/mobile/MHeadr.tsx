@@ -8,15 +8,15 @@ import {
   ShoppingCart,
   User,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { openCart } from "@/store/slices/cartslice";
 import Sidebar from "./../sidebaar";
-import type { RootState } from "@/store/store";
+import type { AppDispatch, RootState } from "@/store/store";
 
 export default function MHeadr() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const router = useRouter();
+  const dispatch = useDispatch<AppDispatch>();
   const cartItemCount = useSelector((state: RootState) =>
     state.cart.items.reduce((total, item) => total + item.quantity, 0)
   );
@@ -108,7 +108,7 @@ export default function MHeadr() {
             {/* CART */}
             <button
               type="button"
-              onClick={() => router.push("/cart")}
+              onClick={() => dispatch(openCart())}
               aria-label="Shopping cart"
               className="relative text-black"
             >
