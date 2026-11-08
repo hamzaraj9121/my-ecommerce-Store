@@ -17,31 +17,31 @@ const products: Product[] = [
     id: 1,
     title: "Pashmoda Women Zarvash Zari",
     video: "/ads/adsadvertise.mp4",
-    image: "/images/product1.jpg",
+    image: "/banners/Pashmoda3.webp",
   },
-  {
+  { 
     id: 2,
     title: "Pashmoda Premium Shawl",
     video: "/ads/adsforbox.mp4",
-    image: "/images/product2.jpg",
+    image: "/products/best-seller-shawl-2.jpg",
   },
   {
     id: 3,
     title: "Pashmoda Embroidered Shawl",
     video: "/ads/adsVideo.mp4",
-    image: "/images/product3.jpg",
+    image: "/banners/img7.jpg",
   },
   {
     id: 4,
     title: "Pashmoda Luxury Shawl",
     video: "/ads/adsVideo.mp4",
-    image: "/images/product4.jpg",
+    image: "/banners/img10.webp",
   },
   {
     id: 5,
     title: "Pashmoda Winter Collection",
     video: "/ads/videoFrame.mp4",
-    image: "/images/product5.jpg",
+    image: "/products/best-seller-shawl-2.jpg",
   },
 ];
 
