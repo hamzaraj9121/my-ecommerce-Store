@@ -1,0 +1,56 @@
+import mongoose, { Schema } from "mongoose";
+
+export const ORDER_STATUSES = [
+  "pending",
+  "confirmed",
+  "processing",
+  "shipped",
+  "delivered",
+  "cancelled",
+] as const;
+
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+const orderItemSchema = new Schema(
+  {
+    productId: { type: String, required: true },
+    name: { type: String, required: true },
+    slug: { type: String, required: true },
+    image: { type: String, default: "" },
+    price: { type: Number, required: true, min: 0 },
+    quantity: { type: Number, required: true, min: 1 },
+    size: { type: String, default: "" },
+    color: { type: String, default: "" },
+  },
+  { _id: false }
+);
+
+const orderSchema = new Schema(
+  {
+    customer: {
+      fullName: { type: String, required: true, trim: true },
+      phoneNumber: { type: String, required: true, trim: true },
+      address: { type: String, required: true, trim: true },
+      city: { type: String, required: true, trim: true },
+      email: { type: String, required: true, trim: true, lowercase: true },
+      postalCode: { type: String, required: true, trim: true },
+      orderNote: { type: String, default: "", trim: true },
+    },
+    items: { type: [orderItemSchema], required: true },
+    subtotal: { type: Number, required: true, min: 0 },
+    total: { type: Number, required: true, min: 0 },
+    shippingMethod: { type: String, required: true },
+    shippingPrice: { type: Number, required: true, min: 0 },
+    paymentMethod: { type: String, required: true },
+    orderStatus: {
+      type: String,
+      enum: ORDER_STATUSES,
+      default: "pending",
+    },
+  },
+  { timestamps: true }
+);
+
+const Order = mongoose.models.Order || mongoose.model("Order", orderSchema);
+
+export default Order;

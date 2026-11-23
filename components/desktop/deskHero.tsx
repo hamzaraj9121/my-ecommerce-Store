@@ -4,9 +4,9 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 
 const images = [
+  "/banners/desktop/Clothix Heritage Craft Display.png",
+  "/banners/desktop/CLOTHIX Winter Garden Fashion.png",
   "/banners/Pashmoda_Desktop_Banner.webp",
-  "/banners/newBaner.jpg",
-  "/banners/pashmuda-collection.webp",
   "/banners/desktop/download.webp"
 ];
 

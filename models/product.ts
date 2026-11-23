@@ -43,19 +43,9 @@ const productSchema = new Schema(
       required: true,
     },
 
-    sizes: {
-      type: [String],
-      default: [],
-    },
-
     colors: {
       type: [String],
       default: [],
-    },
-
-    fabric: {
-      type: String,
-      default: "",
     },
 
     stock: {
@@ -63,20 +53,6 @@ const productSchema = new Schema(
       default: 0,
     },
 
-    isFeatured: {
-      type: Boolean,
-      default: false,
-    },
-
-    isBestSeller: {
-      type: Boolean,
-      default: false,
-    },
-
-    isTrending: {
-      type: Boolean,
-      default: false,
-    },
   },
   {
     timestamps: true,

@@ -20,7 +20,7 @@ export const ProductsHeader: React.FC<ProductsHeaderProps> = ({
     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-700/60">
       <div>
         <div className="flex items-center gap-2 text-black text-xs font-semibold uppercase tracking-wider mb-1">
-          <Sparkles className="w-4 h-4" /> Admin Dashboard
+          Admin Dashboard
         </div>
         <h1 className="text-3xl font-sans text-black tracking-tight flex items-center gap-3">
           Products Management

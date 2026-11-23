@@ -1,12 +1,11 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { RefreshCw, ShoppingBag, Plus } from "lucide-react";
 import {
   ProductType,
   ToastType,
   ViewMode,
-  INITIAL_PRODUCTS,
   ToastNotification,
   ProductsHeader,
   ProductsAnalytics,
@@ -14,6 +13,7 @@ import {
   ProductGridView,
   ProductTableView,
   AddProductModal,
+  PRESET_CATEGORIES,
 } from "@/components/admin/products";
 
 export type { ProductType };
@@ -22,6 +22,7 @@ export default function AdminProductsPage() {
   const [products, setProducts] = useState<ProductType[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<ProductType | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
 
   // Search & Filter
@@ -47,39 +48,40 @@ export default function AdminProductsPage() {
   const [imageUrlInput, setImageUrlInput] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const showToast = useCallback((message: string, type: "success" | "error" = "success") => {
+    setToast({ message, type });
+    setTimeout(() => {
+      setToast(null);
+    }, 4000);
+  }, []);
+
   // Fetch products from API on mount
-  const fetchProducts = async () => {
+  const fetchProducts = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch("/api/products");
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
-          setProducts(data);
-        } else {
-          setProducts(INITIAL_PRODUCTS);
-        }
+        setProducts(Array.isArray(data) ? data : []);
       } else {
-        setProducts(INITIAL_PRODUCTS);
+        throw new Error("Failed to fetch products");
       }
-    } catch (err) {
-      console.warn("Could not load API products, using fallback data", err);
-      setProducts(INITIAL_PRODUCTS);
+    } catch (error) {
+      console.error("Could not load API products:", error);
+      setProducts([]);
+      showToast("Could not load products from MongoDB", "error");
     } finally {
       setLoading(false);
     }
-  };
+  }, [showToast]);
 
   useEffect(() => {
-    fetchProducts();
-  }, []);
+    const timer = window.setTimeout(() => {
+      void fetchProducts();
+    }, 0);
 
-  const showToast = (message: string, type: "success" | "error" = "success") => {
-    setToast({ message, type });
-    setTimeout(() => {
-      setToast(null);
-    }, 4000);
-  };
+    return () => window.clearTimeout(timer);
+  }, [fetchProducts]);
 
   // Color handling
   const addColor = (colorName: string) => {
@@ -125,6 +127,29 @@ export default function AdminProductsPage() {
     setImageUrlInput("");
   };
 
+  const openCreateModal = () => {
+    setEditingProduct(null);
+    resetForm();
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (product: ProductType) => {
+    setEditingProduct(product);
+    setName(product.name);
+    setCategory(PRESET_CATEGORIES.includes(product.category) ? product.category : "Other");
+    setCustomCategory(PRESET_CATEGORIES.includes(product.category) ? "" : product.category);
+    setBrand(product.brand);
+    setColors(product.colors || []);
+    setDescription(product.description);
+    setPrice(String(product.price));
+    setDiscountPrice(product.discountPrice == null ? "" : String(product.discountPrice));
+    setStock(String(product.stock));
+    setImages(product.images || []);
+    setColorInput("");
+    setImageUrlInput("");
+    setIsModalOpen(true);
+  };
+
   // Submit Handler
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -144,7 +169,7 @@ export default function AdminProductsPage() {
         ? images
         : ["https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80"];
 
-    const newProductPayload = {
+    const productPayload = {
       name: name.trim(),
       category: finalCategory,
       brand: brand.trim() || "Generic",
@@ -159,43 +184,49 @@ export default function AdminProductsPage() {
     setIsSubmitting(true);
 
     try {
-      const res = await fetch("/api/products", {
-        method: "POST",
+      const res = await fetch(
+        editingProduct?._id
+          ? `/api/products/${editingProduct._id}`
+          : "/api/products",
+        {
+        method: editingProduct ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newProductPayload),
-      });
+        body: JSON.stringify(productPayload),
+        }
+      );
 
-      let createdProduct: ProductType;
-
-      if (res.ok) {
-        createdProduct = await res.json();
-      } else {
-        // Fallback for client side preview if DB endpoint is unavailable
-        createdProduct = {
-          ...newProductPayload,
-          _id: "local-" + Date.now(),
-          slug: name.toLowerCase().replace(/\s+/g, "-") + "-" + Date.now().toString(36),
-          createdAt: new Date().toISOString(),
-        };
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => null);
+        throw new Error(
+          errorData?.error || errorData?.message ||
+            (editingProduct ? "Failed to update product" : "Failed to create product")
+        );
       }
 
-      setProducts((prev) => [createdProduct, ...prev]);
-      showToast(`Product "${createdProduct.name}" added successfully!`);
+      const savedProduct: ProductType = await res.json();
+      setProducts((prev) =>
+        editingProduct
+          ? prev.map((product) =>
+              product._id === savedProduct._id ? savedProduct : product
+            )
+          : [savedProduct, ...prev]
+      );
+      showToast(
+        `Product "${savedProduct.name}" ${editingProduct ? "updated" : "added"} successfully!`
+      );
       resetForm();
+      setEditingProduct(null);
       setIsModalOpen(false);
     } catch (error) {
-      console.error("Error creating product:", error);
-      // Local fallback on network error
-      const createdProduct: ProductType = {
-        ...newProductPayload,
-        _id: "local-" + Date.now(),
-        slug: name.toLowerCase().replace(/\s+/g, "-") + "-" + Date.now().toString(36),
-        createdAt: new Date().toISOString(),
-      };
-      setProducts((prev) => [createdProduct, ...prev]);
-      showToast(`Product "${createdProduct.name}" added successfully!`);
-      resetForm();
-      setIsModalOpen(false);
+      console.error("Error saving product:", error);
+      showToast(
+        error instanceof Error
+          ? error.message
+          : editingProduct
+          ? "Failed to update product"
+          : "Failed to create product",
+        "error"
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -241,7 +272,7 @@ export default function AdminProductsPage() {
           totalProducts={products.length}
           loading={loading}
           onRefresh={fetchProducts}
-          onOpenModal={() => setIsModalOpen(true)}
+          onOpenModal={openCreateModal}
         />
 
         {/* ANALYTICS STAT CARDS */}
@@ -280,7 +311,7 @@ export default function AdminProductsPage() {
                 setSearchQuery("");
                 setSelectedCategory("All");
                 setStockFilter("All");
-                setIsModalOpen(true);
+                openCreateModal();
               }}
               className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-medium text-sm transition"
             >
@@ -292,12 +323,14 @@ export default function AdminProductsPage() {
           <ProductGridView
             products={filteredProducts}
             onDeleteProduct={handleDeleteProduct}
+            onEditProduct={openEditModal}
           />
         ) : (
           /* TABLE VIEW */
           <ProductTableView
             products={filteredProducts}
             onDeleteProduct={handleDeleteProduct}
+            onEditProduct={openEditModal}
           />
         )}
       </div>
@@ -305,7 +338,12 @@ export default function AdminProductsPage() {
       {/* ADD PRODUCT MODAL */}
       <AddProductModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        isEditing={Boolean(editingProduct)}
+        onClose={() => {
+          setIsModalOpen(false);
+          setEditingProduct(null);
+          resetForm();
+        }}
         onSubmit={handleSubmit}
         name={name}
         setName={setName}
