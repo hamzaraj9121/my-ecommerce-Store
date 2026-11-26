@@ -29,6 +29,17 @@ const products: Product[] =  [
      rating: 4.8,
     reviews: 124,
   },
+ {
+    id: 7,
+    name: "Aura Fapshion Shawl",
+     description:  "perfect for winter wear.",
+    price: 2499,
+    oldPrice: 2999,
+    image: "/banners/img1.webp",
+    category: "trending",
+     rating: 4.8,
+    reviews: 124,
+  },
 
   {
     id: 2,
@@ -100,7 +111,7 @@ export default function ProductSection() {
   );
 
   return (
-    <section className="max-w-7xl bg-white mx-auto py-14 px-5">
+    <section className="max-w bg-white mx-auto py-14 px-5">
       
       {/* Section Heading */}
       <div className="mb-8 text-center">

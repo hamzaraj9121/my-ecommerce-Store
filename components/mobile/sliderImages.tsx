@@ -54,6 +54,7 @@ export default function CollectionStory() {
               <img
                 src={item.image}
                 alt={item.title}
+                  sizes="(max-width: 640px) 85vw, (max-width: 1024px) 45vw, 30vw"
                 className="
                   w-full
                   max-w-[300px]

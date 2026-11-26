@@ -1,5 +1,5 @@
 
-import BestSeller from "@/components/bestSellers";
+
 import ClosingSections from "@/components/ClosingSections";
 import Footer from "@/components/footer";
 
@@ -37,7 +37,7 @@ export default function Home() {
       
       <ProductSlider />
       <ProductSection></ProductSection>
-      <BestSeller />
+      
 
            <div className="block md:hidden">
 

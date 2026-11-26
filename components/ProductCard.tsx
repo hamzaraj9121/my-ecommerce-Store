@@ -38,6 +38,7 @@ export default function ProductCard({ product }: { product: Product }) {
           <Image
             src={product.image}
             alt={product.name}
+            sizes="(max-width: 640px) 85vw, (max-width: 1024px) 45vw, 30vw"
             fill
             className="object-cover transition-transform duration-500 group-hover:scale-[0.97]"
           />
@@ -55,7 +56,7 @@ export default function ProductCard({ product }: { product: Product }) {
 
         <div className="px-5 pb-5 pt-4">
           <h3 className="text-md font-sans tracking-tight text-slate-900">{product.name}</h3>
-          <p className="mt-1 h-10 max-w-[200px] overflow-hidden text-sm leading-5 text-gray-500 line-clamp-2">{product.description}</p>
+          <p className="mt-1 h-5 max-w-[200px] overflow-hidden text-sm leading-5 text-gray-500 line-clamp-2">{product.description}</p>
           <div className="flex items-center gap-2 mt-2">
   <div className="flex items-center">
     {[1, 2, 3, 4, 5].map((star) => (

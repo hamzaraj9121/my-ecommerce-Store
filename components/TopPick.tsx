@@ -2,7 +2,7 @@ import Image from "next/image";
 
 export default function TopPick() {
   return (
-    <section className="max-w-7xl bg-white mx-auto px-0 py-16">
+    <section className="max-w bg-white mx-auto px-0 py-16">
 
       {/* Heading */}
       <div className="text-center mb-10">
