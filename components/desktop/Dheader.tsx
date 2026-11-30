@@ -113,38 +113,7 @@ export default function DHeader() {
 
 
             {/* SEARCH */}
-            <div
-              className="
-                hidden
-                xl:flex
-                items-center
-                w-[220px]
-                border-b
-                border-gray-400
-                py-2
-              "
-            >
-
-              <Search
-                size={18}
-                className="text-gray-700"
-              />
-
-              <input
-                type="text"
-                placeholder="Search products..."
-                className="
-                  w-full
-                  bg-transparent
-                  outline-none
-                  px-3
-                  text-sm
-                  text-gray-800
-                  placeholder:text-gray-500
-                "
-              />
-
-            </div>
+           
 
 
             {/* WISHLIST */}

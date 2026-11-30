@@ -7,6 +7,7 @@ export const PRESET_CATEGORIES = [
   "Sale",
   "Electronics",
   "Home",
+  "Gift Set",
 ];
 
 export const SAMPLE_IMAGE_PRESETS = [

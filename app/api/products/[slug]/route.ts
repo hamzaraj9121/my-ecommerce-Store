@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { connectDB } from "@/lib/mongoDB";
+import connectDB from "@/lib/mongoDB";
 import Product from "@/models/product";
 
 const editableFields = [
@@ -11,6 +11,7 @@ const editableFields = [
   "price",
   "discountPrice",
   "stock",
+  "isTrending",
   "images",
 ] as const;
 
@@ -75,6 +76,9 @@ export async function PATCH(
     if (updates.price !== undefined && Number(updates.price) <= 0) {
       return NextResponse.json({ message: "Price must be greater than zero." }, { status: 400 });
     }
+    if (updates.isTrending !== undefined && typeof updates.isTrending !== "boolean") {
+      return NextResponse.json({ message: "isTrending must be a boolean." }, { status: 400 });
+    }
 
     if (updates.name !== undefined) updates.name = String(updates.name).trim();
     if (updates.price !== undefined) updates.price = Number(updates.price);
@@ -105,6 +109,29 @@ export async function PATCH(
     console.error("PATCH /api/products/[slug] error:", error);
     return NextResponse.json(
       { message: "Failed to update product", error: String(error) },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ slug: string }> }
+) {
+  try {
+    const { slug } = await params;
+    await connectDB();
+    const product = await Product.findOneAndDelete(getProductFilter(slug));
+
+    if (!product) {
+      return NextResponse.json({ message: "Product not found" }, { status: 404 });
+    }
+
+    return NextResponse.json({ message: "Product deleted" });
+  } catch (error) {
+    console.error("DELETE /api/products/[slug] error:", error);
+    return NextResponse.json(
+      { message: "Failed to delete product" },
       { status: 500 }
     );
   }

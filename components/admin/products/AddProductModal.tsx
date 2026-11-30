@@ -42,6 +42,8 @@ interface AddProductModalProps {
   setDiscountPrice: (val: string) => void;
   stock: string;
   setStock: (val: string) => void;
+  isTrending: boolean;
+  setIsTrending: (val: boolean) => void;
   images: string[];
   imageUrlInput: string;
   setImageUrlInput: (val: string) => void;
@@ -76,6 +78,8 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
   setDiscountPrice,
   stock,
   setStock,
+  isTrending,
+  setIsTrending,
   images,
   imageUrlInput,
   setImageUrlInput,
@@ -189,6 +193,16 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                 />
               </div>
             </div>
+
+            <label className="inline-flex items-center gap-2 text-sm text-black">
+              <input
+                type="checkbox"
+                checked={isTrending}
+                onChange={(event) => setIsTrending(event.target.checked)}
+                className="h-4 w-4 accent-indigo-600"
+              />
+              Mark as trending
+            </label>
 
             {/* Color Variations */}
             <div>

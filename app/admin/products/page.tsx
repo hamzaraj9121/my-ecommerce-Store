@@ -44,6 +44,7 @@ export default function AdminProductsPage() {
   const [price, setPrice] = useState<string>("");
   const [discountPrice, setDiscountPrice] = useState<string>("");
   const [stock, setStock] = useState<string>("10");
+  const [isTrending, setIsTrending] = useState(false);
   const [images, setImages] = useState<string[]>([]);
   const [imageUrlInput, setImageUrlInput] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -123,6 +124,7 @@ export default function AdminProductsPage() {
     setPrice("");
     setDiscountPrice("");
     setStock("10");
+    setIsTrending(false);
     setImages([]);
     setImageUrlInput("");
   };
@@ -144,6 +146,7 @@ export default function AdminProductsPage() {
     setPrice(String(product.price));
     setDiscountPrice(product.discountPrice == null ? "" : String(product.discountPrice));
     setStock(String(product.stock));
+    setIsTrending(product.isTrending ?? false);
     setImages(product.images || []);
     setColorInput("");
     setImageUrlInput("");
@@ -178,6 +181,7 @@ export default function AdminProductsPage() {
       price: parseFloat(price),
       discountPrice: discountPrice ? parseFloat(discountPrice) : null,
       stock: parseInt(stock) || 0,
+      isTrending,
       images: finalImages,
     };
 
@@ -233,11 +237,29 @@ export default function AdminProductsPage() {
   };
 
   // Delete product
-  const handleDeleteProduct = (id?: string) => {
-    if (!id) return;
-    if (confirm("Are you sure you want to delete this product?")) {
-      setProducts(products.filter((p) => p._id !== id));
+  const handleDeleteProduct = async (id?: string) => {
+    if (!id) {
+      showToast("Product ID is missing; it cannot be deleted.", "error");
+      return;
+    }
+
+    if (!confirm("Are you sure you want to delete this product?")) return;
+
+    try {
+      const response = await fetch(`/api/products/${id}`, { method: "DELETE" });
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.message || "Failed to delete product");
+      }
+
+      setProducts((current) => current.filter((product) => product._id !== id));
       showToast("Product removed", "success");
+    } catch (error) {
+      console.error("Error deleting product:", error);
+      showToast(
+        error instanceof Error ? error.message : "Failed to delete product",
+        "error"
+      );
     }
   };
 
@@ -366,6 +388,8 @@ export default function AdminProductsPage() {
         setDiscountPrice={setDiscountPrice}
         stock={stock}
         setStock={setStock}
+        isTrending={isTrending}
+        setIsTrending={setIsTrending}
         images={images}
         imageUrlInput={imageUrlInput}
         setImageUrlInput={setImageUrlInput}

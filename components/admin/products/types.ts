@@ -10,6 +10,7 @@ export interface ProductType {
   discountPrice?: number | null;
   stock: number;
   images: string[];
+  isTrending?: boolean;
   createdAt?: string;
 }
 

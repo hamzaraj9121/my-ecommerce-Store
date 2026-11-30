@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { connectDB } from "@/lib/mongoDB";
+import connectDB from "@/lib/mongoDB";
 import Product from "@/models/product";
 
 function createSlug(name: string) {
@@ -11,12 +11,35 @@ function createSlug(name: string) {
     .replace(/-+/g, "-");
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     await connectDB();
 
-    const products = await Product.find()
-      .sort({ createdAt: -1 });
+    const section = new URL(request.url).searchParams.get("section");
+    const sort = { createdAt: -1 as const };
+    let products;
+
+    if (section === "new-arrivals") {
+      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      products = await Product.find({ createdAt: { $gte: thirtyDaysAgo } })
+        .sort(sort)
+        .limit(8);
+    } else if (section === "trending") {
+      products = await Product.find({ isTrending: true })
+        .sort(sort)
+        .limit(8);
+    } else if (section === "gift-set") {
+      products = await Product.find({ category: /^Gift Set$/i })
+        .sort(sort)
+        .limit(8);
+    } else if (section === null) {
+      products = await Product.find().sort(sort);
+    } else {
+      return NextResponse.json(
+        { message: "Invalid product section." },
+        { status: 400 }
+      );
+    }
 
     return NextResponse.json(products);
   } catch (error) {
@@ -42,6 +65,7 @@ export async function POST(request: Request) {
       price,
       discountPrice,
       stock,
+      isTrending,
       images,
     } = body;
 
@@ -51,6 +75,13 @@ export async function POST(request: Request) {
         {
           message: "Name, description and price are required.",
         },
+        { status: 400 }
+      );
+    }
+
+    if (isTrending !== undefined && typeof isTrending !== "boolean") {
+      return NextResponse.json(
+        { message: "isTrending must be a boolean." },
         { status: 400 }
       );
     }
@@ -94,6 +125,7 @@ export async function POST(request: Request) {
           : null,
 
       stock: Number(stock) || 0,
+      isTrending: isTrending === true,
 
       images:
         Array.isArray(images) && images.length > 0

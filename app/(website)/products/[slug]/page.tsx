@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
-import { connectDB } from "@/lib/mongoDB";
+
 import Product from "@/models/product";
 import ProductGallery from "@/components/desktop/productGallery";
-
+import connectDB from "@/lib/mongoDB";
 interface ProductType {
   _id: string;
   name: string;

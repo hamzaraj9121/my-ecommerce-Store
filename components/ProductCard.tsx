@@ -1,22 +1,26 @@
 "use client";
 
-import { Eye, ShoppingBag, X } from "lucide-react";
-import Image from "next/image";
+import { ShoppingBag, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
-interface Product {
-  id: number;
+export interface ProductCardProduct {
+  _id: string;
   name: string;
   price: number;
-  oldPrice?: number;
-  image: string;
   description: string;
-  rating: number;
-  reviews: number;
+  discountPrice?: number | null;
+  images: string[];
 }
 
-export default function ProductCard({ product }: { product: Product }) {
+export default function ProductCard({
+  product,
+}: {
+  product: ProductCardProduct;
+}) {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const image = product.images[0] || "/products/shawl.jpg";
+  const discountPrice = product.discountPrice ?? null;
+  const displayPrice = discountPrice ?? product.price;
 
   useEffect(() => {
     if (!isModalOpen) return;
@@ -35,12 +39,12 @@ export default function ProductCard({ product }: { product: Product }) {
     <>
       <div className="group min-w-[260px]  overflow-hidden   ">
         <div className="relative h-96 overflow-hidden ">
-          <Image
-            src={product.image}
+          <img
+            src={image}
             alt={product.name}
-            sizes="(max-width: 640px) 85vw, (max-width: 1024px) 45vw, 30vw"
-            fill
-            className="object-cover transition-transform duration-500 group-hover:scale-[0.97]"
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[0.97]"
           />
 
           <div className="absolute inset-x-0 bottom-0 flex justify-center pb-4 opacity-0 transition duration-300 md:group-hover:opacity-100">
@@ -57,35 +61,15 @@ export default function ProductCard({ product }: { product: Product }) {
         <div className="px-5 pb-5 pt-4">
           <h3 className="text-md font-sans tracking-tight text-slate-900">{product.name}</h3>
           <p className="mt-1 h-5 max-w-[200px] overflow-hidden text-sm leading-5 text-gray-500 line-clamp-2">{product.description}</p>
-          <div className="flex items-center gap-2 mt-2">
-  <div className="flex items-center">
-    {[1, 2, 3, 4, 5].map((star) => (
-      <span
-        key={star}
-        className={
-          star <= Math.round(product.rating)
-            ? "text-yellow-500 text-sm"
-            : "text-gray-300 text-sm"
-        }
-      >
-        ★
-      </span>
-    ))}
-  </div>
-
-  <span className="text-sm text-gray-600">
-    {product.rating}
-  </span>
-
-  <span className="text-sm text-gray-400">
-    ({product.reviews})
-  </span>
-</div>
           <div className="mt-2 flex flex-col gap-1">
-            {product.oldPrice ? (
-              <span className="text-sm font-sans text-slate-400 line-through">{product.oldPrice}</span>
+            {discountPrice !== null ? (
+              <span className="text-sm font-sans text-slate-400 line-through">
+                {product.price}
+              </span>
             ) : null}
-            <span className="text-1xl font-bold font-sans text-black">{product.price}</span>
+            <span className="text-1xl font-bold font-sans text-black">
+              {displayPrice}
+            </span>
             
           </div>
 
@@ -152,11 +136,12 @@ export default function ProductCard({ product }: { product: Product }) {
             onClick={(event) => event.stopPropagation()}
           >
             <div className="relative h-72 w-full">
-              <Image
-                src={product.image}
+              <img
+                src={image}
                 alt={product.name}
-                fill
-                className="object-cover"
+                loading="lazy"
+                decoding="async"
+                className="absolute inset-0 h-full w-full object-cover"
               />
             </div>
 
@@ -184,7 +169,14 @@ export default function ProductCard({ product }: { product: Product }) {
               <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <p className="text-sm text-gray-500">Price</p>
-                  <p className="text-2xl font-bold text-gray-900">{product.price}</p>
+                  {discountPrice !== null && (
+                    <p className="text-sm text-gray-500 line-through">
+                      {product.price}
+                    </p>
+                  )}
+                  <p className="text-2xl font-bold text-gray-900">
+                    {displayPrice}
+                  </p>
                 </div>
 
               <button
