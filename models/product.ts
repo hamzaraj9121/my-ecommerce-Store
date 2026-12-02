@@ -67,4 +67,7 @@ const Product =
   mongoose.models.Product ||
   mongoose.model("Product", productSchema);
 
+export const PUBLIC_PRODUCT_FIELDS =
+  "_id name slug description category brand price discountPrice images colors stock isTrending createdAt updatedAt";
+
 export default Product;

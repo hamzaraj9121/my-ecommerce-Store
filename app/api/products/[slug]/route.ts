@@ -1,19 +1,10 @@
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/mongoDB";
-import Product from "@/models/product";
-
-const editableFields = [
-  "name",
-  "category",
-  "brand",
-  "colors",
-  "description",
-  "price",
-  "discountPrice",
-  "stock",
-  "isTrending",
-  "images",
-] as const;
+import Product, { PUBLIC_PRODUCT_FIELDS } from "@/models/product";
+import { requireAdmin } from "@/lib/auth/authorization";
+import { getAdminRequestErrorResponse } from "@/lib/auth/apiResponses";
+import { validateRequestOrigin } from "@/lib/auth/origin";
+import { validateProductInput } from "@/lib/validation/product";
 
 function getProductFilter(identifier: string) {
   return /^[a-f\d]{24}$/i.test(identifier)
@@ -29,7 +20,9 @@ export async function GET(
     const { slug } = await params;
 
     await connectDB();
-    const product = await Product.findOne(getProductFilter(slug));
+    const product = await Product.findOne(getProductFilter(slug)).select(
+      PUBLIC_PRODUCT_FIELDS
+    );
 
     if (!product) {
       return NextResponse.json(
@@ -61,42 +54,42 @@ export async function PATCH(
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
+    await requireAdmin(request);
+    validateRequestOrigin(request);
+
     const { slug } = await params;
-    const body = await request.json();
-    const updates = Object.fromEntries(
-      editableFields
-        .filter((field) => body[field] !== undefined)
-        .map((field) => [field, body[field]])
-    );
-
-    if (updates.name !== undefined && !String(updates.name).trim()) {
-      return NextResponse.json({ message: "Product name is required." }, { status: 400 });
-    }
-
-    if (updates.price !== undefined && Number(updates.price) <= 0) {
-      return NextResponse.json({ message: "Price must be greater than zero." }, { status: 400 });
-    }
-    if (updates.isTrending !== undefined && typeof updates.isTrending !== "boolean") {
-      return NextResponse.json({ message: "isTrending must be a boolean." }, { status: 400 });
-    }
-
-    if (updates.name !== undefined) updates.name = String(updates.name).trim();
-    if (updates.price !== undefined) updates.price = Number(updates.price);
-    if (updates.discountPrice !== undefined) {
-      updates.discountPrice =
-        updates.discountPrice === null || updates.discountPrice === ""
-          ? null
-          : Number(updates.discountPrice);
-    }
-    if (updates.stock !== undefined) updates.stock = Number(updates.stock) || 0;
-    if (updates.colors !== undefined && !Array.isArray(updates.colors)) {
-      updates.colors = updates.colors ? [String(updates.colors)] : [];
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ message: "Invalid request body." }, { status: 400 });
     }
 
     await connectDB();
+    const existingProduct = await Product.findOne(getProductFilter(slug))
+      .select("price discountPrice")
+      .exec();
+    if (!existingProduct) {
+      return NextResponse.json({ message: "Product not found." }, { status: 404 });
+    }
+
+    const validation = validateProductInput(body, {
+      partial: true,
+      current: {
+        price: existingProduct.price,
+        discountPrice: existingProduct.discountPrice,
+      },
+    });
+    if (!validation.data || validation.message) {
+      return NextResponse.json(
+        { message: validation.message || "Invalid product data." },
+        { status: 400 }
+      );
+    }
+
     const product = await Product.findOneAndUpdate(
       getProductFilter(slug),
-      updates,
+      validation.data,
       { new: true, runValidators: true }
     );
 
@@ -106,9 +99,14 @@ export async function PATCH(
 
     return NextResponse.json(product);
   } catch (error) {
+    const authResponse = getAdminRequestErrorResponse(error);
+    if (authResponse) {
+      return authResponse;
+    }
+
     console.error("PATCH /api/products/[slug] error:", error);
     return NextResponse.json(
-      { message: "Failed to update product", error: String(error) },
+      { message: "Failed to update product." },
       { status: 500 }
     );
   }
@@ -119,6 +117,9 @@ export async function DELETE(
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
+    await requireAdmin(_request);
+    validateRequestOrigin(_request);
+
     const { slug } = await params;
     await connectDB();
     const product = await Product.findOneAndDelete(getProductFilter(slug));
@@ -129,9 +130,14 @@ export async function DELETE(
 
     return NextResponse.json({ message: "Product deleted" });
   } catch (error) {
+    const authResponse = getAdminRequestErrorResponse(error);
+    if (authResponse) {
+      return authResponse;
+    }
+
     console.error("DELETE /api/products/[slug] error:", error);
     return NextResponse.json(
-      { message: "Failed to delete product" },
+      { message: "Failed to delete product." },
       { status: 500 }
     );
   }

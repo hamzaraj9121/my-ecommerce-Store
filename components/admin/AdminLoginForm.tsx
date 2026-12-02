@@ -124,6 +124,7 @@ export default function AdminLoginForm() {
                             placeholder="admin@example.com"
                         />
                     </div>
+                    
 
                     <div>
                         <label htmlFor="admin-password" className="mb-2 block text-sm font-medium text-slate-700">

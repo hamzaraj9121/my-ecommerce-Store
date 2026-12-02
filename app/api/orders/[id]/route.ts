@@ -1,6 +1,16 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongoDB";
+import { requireAdmin } from "@/lib/auth/authorization";
+import { getAdminRequestErrorResponse } from "@/lib/auth/apiResponses";
+import { validateRequestOrigin } from "@/lib/auth/origin";
 import Order, { ORDER_STATUSES, type OrderStatus } from "@/models/order";
+
+function isOrderStatus(value: unknown): value is OrderStatus {
+  return (
+    typeof value === "string" &&
+    (ORDER_STATUSES as readonly string[]).includes(value)
+  );
+}
 
 function serializeOrder(order: Record<string, unknown>) {
   const subtotal = Number(order.subtotal) || 0;
@@ -15,11 +25,15 @@ function serializeOrder(order: Record<string, unknown>) {
 }
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    await requireAdmin(request);
     const { id } = await params;
+    if (!/^[a-f\d]{24}$/i.test(id)) {
+      return NextResponse.json({ message: "Invalid order ID." }, { status: 400 });
+    }
     await connectDB();
     const order = await Order.findById(id).lean();
 
@@ -27,8 +41,15 @@ export async function GET(
       return NextResponse.json({ message: "Order not found" }, { status: 404 });
     }
 
-    return NextResponse.json(serializeOrder(order));
+    return NextResponse.json(serializeOrder(order), {
+      headers: { "Cache-Control": "private, no-store" },
+    });
   } catch (error) {
+    const authResponse = getAdminRequestErrorResponse(error);
+    if (authResponse) {
+      return authResponse;
+    }
+
     console.error("GET /api/orders/[id] error:", error);
     return NextResponse.json({ message: "Failed to load order" }, { status: 500 });
   }
@@ -39,22 +60,38 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const body = await request.json();
-    const keys = Object.keys(body || {});
+    await requireAdmin(request);
+    validateRequestOrigin(request);
 
-    if (keys.length !== 1 || keys[0] !== "orderStatus") {
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ message: "Invalid request body." }, { status: 400 });
+    }
+
+    if (
+      typeof body !== "object" ||
+      body === null ||
+      Array.isArray(body) ||
+      Object.keys(body).length !== 1 ||
+      !("orderStatus" in body)
+    ) {
       return NextResponse.json(
         { message: "Only orderStatus can be updated." },
         { status: 400 }
       );
     }
 
-    const orderStatus = body.orderStatus as OrderStatus;
-    if (!ORDER_STATUSES.includes(orderStatus)) {
+    const orderStatus = body.orderStatus;
+    if (!isOrderStatus(orderStatus)) {
       return NextResponse.json({ message: "Invalid order status." }, { status: 400 });
     }
 
     const { id } = await params;
+    if (!/^[a-f\d]{24}$/i.test(id)) {
+      return NextResponse.json({ message: "Invalid order ID." }, { status: 400 });
+    }
     await connectDB();
     const existingOrder = await Order.findById(id).select("orderStatus status").lean();
 
@@ -76,8 +113,15 @@ export async function PATCH(
       { new: true, runValidators: true }
     ).lean();
 
-    return NextResponse.json(serializeOrder(order));
+    return NextResponse.json(serializeOrder(order), {
+      headers: { "Cache-Control": "private, no-store" },
+    });
   } catch (error) {
+    const authResponse = getAdminRequestErrorResponse(error);
+    if (authResponse) {
+      return authResponse;
+    }
+
     console.error("PATCH /api/orders/[id] error:", error);
     return NextResponse.json({ message: "Failed to update order" }, { status: 500 });
   }

@@ -64,9 +64,13 @@ export async function POST(request: Request) {
             (user.role !== "customer" && user.role !== "admin") ||
             !passwordIsValid
         ) {
+            console.log("User found:", !!user);
+console.log("User role:", user?.role);
+console.log("Password valid:", passwordIsValid);
             return NextResponse.json(
                 { message: "Invalid email or password." },
                 { status: 401 }
+                
             );
         }
 

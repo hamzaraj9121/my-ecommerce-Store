@@ -6,6 +6,10 @@ import { useState, type FormEvent } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { clearCart } from "@/store/slices/cartslice";
 import type { AppDispatch, RootState } from "@/store/store";
+import {
+  STANDARD_SHIPPING_METHOD,
+  STANDARD_SHIPPING_PRICE,
+} from "@/lib/validation/order";
 
 type CheckoutStep = 1 | 2 | 3;
 
@@ -29,7 +33,7 @@ const initialCustomerInformation: CustomerInformation = {
   orderNote: "",
 };
 
-const shippingPrice = 350;
+const shippingPrice = STANDARD_SHIPPING_PRICE;
 const fieldLabels: Record<keyof CustomerInformation, string> = {
   fullName: "Full name",
   phoneNumber: "Phone number",
@@ -76,10 +80,13 @@ export default function CheckoutPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           customer,
-          items,
-          shippingMethod: "Standard shipping (3-4 kg)",
-          shippingPrice,
-          paymentMethod: "Cash on delivery",
+          items: items.map(({ productId, quantity, size, color }) => ({
+            productId,
+            quantity,
+            size,
+            color,
+          })),
+          shippingMethod: STANDARD_SHIPPING_METHOD,
         }),
       });
       const result = await response.json();

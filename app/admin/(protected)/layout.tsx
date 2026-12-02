@@ -5,6 +5,10 @@ import {
     AuthorizationError,
     requireAdmin,
 } from "@/lib/auth/authorization";
+import {
+    createAuthDiagnosticContext,
+    logAuthDiagnostic,
+} from "@/lib/auth/session";
 import AdminLogoutButton from "@/components/admin/AdminLogoutButton";
 
 export default async function ProtectedAdminLayout({
@@ -12,15 +16,34 @@ export default async function ProtectedAdminLayout({
 }: {
     children: ReactNode;
 }) {
+    const authContext = createAuthDiagnosticContext(
+        "app/admin/(protected)/layout"
+    );
+
     try {
-        await requireAdmin();
+        await requireAdmin(undefined, authContext);
     } catch (error) {
         if (error instanceof AuthenticationError) {
+            logAuthDiagnostic(
+                authContext,
+                "protected layout redirect",
+                "/admin/login (AuthenticationError)"
+            );
             redirect("/admin/login");
         }
         if (error instanceof AuthorizationError) {
+            logAuthDiagnostic(
+                authContext,
+                "protected layout redirect",
+                "/ (AuthorizationError)"
+            );
             redirect("/");
         }
+        logAuthDiagnostic(
+            authContext,
+            "protected layout propagated exception",
+            error instanceof Error ? error.name : "UnknownError"
+        );
         throw error;
     }
 

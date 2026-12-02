@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import mongoose, { type Types } from "mongoose";
 import { connectDB } from "@/lib/mongoDB";
@@ -17,6 +17,38 @@ export interface AuthenticatedSession {
     id: string;
     expiresAt: Date;
     user: AuthenticatedUser;
+}
+
+export interface AuthDiagnosticContext {
+    correlationId: string;
+    caller: string;
+}
+
+export function createAuthDiagnosticContext(
+    caller: string,
+    request?: Request
+): AuthDiagnosticContext {
+    const requestContext = request
+        ? ` (${request.method} ${new URL(request.url).pathname})`
+        : "";
+
+    return {
+        correlationId: randomUUID(),
+        caller: `${caller}${requestContext}`,
+    };
+}
+
+export function logAuthDiagnostic(
+    context: AuthDiagnosticContext,
+    step: string,
+    result: string | boolean
+): void {
+    if (process.env.NODE_ENV === "development") {
+        console.info(
+            `[AUTH][${context.correlationId}][${context.caller}] ${step}:`,
+            result
+        );
+    }
 }
 
 function hashSessionToken(token: string): string {
@@ -43,12 +75,25 @@ function readCookieHeader(cookieHeader: string | null): string | null {
     return null;
 }
 
-async function readSessionToken(request?: Request): Promise<string | null> {
-    const token = request
+interface SessionTokenRead {
+    token: string | null;
+    cookiePresent: boolean;
+    formatValid: boolean;
+}
+
+async function readSessionToken(request?: Request): Promise<SessionTokenRead> {
+    const rawToken = request
         ? readCookieHeader(request.headers.get("cookie"))
         : (await cookies()).get(SESSION_COOKIE_NAME)?.value ?? null;
+    const cookiePresent = rawToken !== null;
+    const formatValid =
+        cookiePresent && /^[A-Za-z0-9_-]{43}$/.test(rawToken);
 
-    return token && /^[A-Za-z0-9_-]{43}$/.test(token) ? token : null;
+    return {
+        token: formatValid ? rawToken : null,
+        cookiePresent,
+        formatValid,
+    };
 }
 
 export async function createSession(userId: string | Types.ObjectId): Promise<void> {
@@ -76,54 +121,93 @@ export async function createSession(userId: string | Types.ObjectId): Promise<vo
     await setSessionCookie(token);
 }
 
-export async function getSession(request?: Request): Promise<AuthenticatedSession | null> {
-    const token = await readSessionToken(request);
-    if (!token) {
-        return null;
+export async function getSession(
+    request?: Request,
+    diagnosticContext?: AuthDiagnosticContext
+): Promise<AuthenticatedSession | null> {
+    const context =
+        diagnosticContext ??
+        createAuthDiagnosticContext("getSession", request);
+    logAuthDiagnostic(context, "getSession invoked", true);
+
+    try {
+        const tokenRead = await readSessionToken(request);
+        logAuthDiagnostic(context, "Cookie present", tokenRead.cookiePresent);
+        logAuthDiagnostic(context, "Token format valid", tokenRead.formatValid);
+
+        if (!tokenRead.token) {
+            logAuthDiagnostic(context, "Session hash matched", "not checked");
+            logAuthDiagnostic(context, "Session unexpired", "not checked");
+            logAuthDiagnostic(context, "User found", "not checked");
+            logAuthDiagnostic(context, "User role", "not checked");
+            logAuthDiagnostic(context, "getSession returned", "null");
+            return null;
+        }
+
+        await connectDB();
+
+        const session = await Session.findOne({
+            tokenHash: hashSessionToken(tokenRead.token),
+        })
+            .select("userId expiresAt")
+            .lean()
+            .exec();
+
+        logAuthDiagnostic(context, "Session hash matched", Boolean(session));
+        const sessionUnexpired = Boolean(
+            session && session.expiresAt > new Date()
+        );
+        logAuthDiagnostic(context, "Session unexpired", sessionUnexpired);
+
+        if (!session || !sessionUnexpired) {
+            logAuthDiagnostic(context, "User found", "not checked");
+            logAuthDiagnostic(context, "User role", "not checked");
+            logAuthDiagnostic(context, "getSession returned", "null");
+            return null;
+        }
+
+        const user = await User.findById(String(session.userId))
+            .select("fullName email role")
+            .lean()
+            .exec();
+
+        logAuthDiagnostic(context, "User found", Boolean(user));
+        logAuthDiagnostic(context, "User role", user?.role ?? "missing");
+
+        if (
+            !user ||
+            (user.role !== "customer" && user.role !== "admin") ||
+            typeof user.fullName !== "string" ||
+            typeof user.email !== "string"
+        ) {
+            logAuthDiagnostic(context, "getSession returned", "null");
+            return null;
+        }
+
+        const authenticatedSession: AuthenticatedSession = {
+            id: String(session._id),
+            expiresAt: session.expiresAt,
+            user: {
+                id: String(user._id),
+                fullName: user.fullName,
+                email: user.email,
+                role: user.role,
+            },
+        };
+        logAuthDiagnostic(context, "getSession returned", "valid session");
+        return authenticatedSession;
+    } catch (error) {
+        logAuthDiagnostic(
+            context,
+            "getSession threw",
+            error instanceof Error ? error.name : "UnknownError"
+        );
+        throw error;
     }
-
-    await connectDB();
-
-    const session = await Session.findOne({
-        tokenHash: hashSessionToken(token),
-        expiresAt: { $gt: new Date() },
-    })
-        .select("userId expiresAt")
-        .lean()
-        .exec();
-
-    if (!session || session.expiresAt <= new Date()) {
-        return null;
-    }
-
-    const user = await User.findById(String(session.userId))
-        .select("fullName email role")
-        .lean()
-        .exec();
-
-    if (
-        !user ||
-        (user.role !== "customer" && user.role !== "admin") ||
-        typeof user.fullName !== "string" ||
-        typeof user.email !== "string"
-    ) {
-        return null;
-    }
-
-    return {
-        id: String(session._id),
-        expiresAt: session.expiresAt,
-        user: {
-            id: String(user._id),
-            fullName: user.fullName,
-            email: user.email,
-            role: user.role,
-        },
-    };
 }
 
 export async function revokeSession(request?: Request): Promise<void> {
-    const token = await readSessionToken(request);
+    const { token } = await readSessionToken(request);
 
     try {
         if (token) {

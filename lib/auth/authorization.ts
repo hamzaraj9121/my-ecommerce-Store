@@ -1,6 +1,12 @@
 import { connectDB } from "@/lib/mongoDB";
 import Order from "@/models/order";
-import { getSession, type AuthenticatedSession } from "@/lib/auth/session";
+import {
+    createAuthDiagnosticContext,
+    getSession,
+    logAuthDiagnostic,
+    type AuthDiagnosticContext,
+    type AuthenticatedSession,
+} from "@/lib/auth/session";
 
 export class AuthenticationError extends Error {
     readonly status = 401;
@@ -20,31 +26,95 @@ export class AuthorizationError extends Error {
     }
 }
 
-export async function requireAuth(request?: Request): Promise<AuthenticatedSession> {
-    const session = await getSession(request);
-    if (!session) {
-        throw new AuthenticationError();
-    }
-
-    return session;
+function getErrorName(error: unknown): string {
+    return error instanceof Error ? error.name : "UnknownError";
 }
 
-export async function requireAdmin(request?: Request): Promise<AuthenticatedSession> {
-    const session = await requireAuth(request);
-    if (session.user.role !== "admin") {
-        throw new AuthorizationError();
-    }
+export async function requireAuth(
+    request?: Request,
+    diagnosticContext?: AuthDiagnosticContext
+): Promise<AuthenticatedSession> {
+    const context =
+        diagnosticContext ??
+        createAuthDiagnosticContext("requireAuth", request);
 
-    return session;
+    try {
+        const session = await getSession(request, context);
+        if (!session) {
+            logAuthDiagnostic(
+                context,
+                "requireAuth threw",
+                "AuthenticationError (getSession returned null)"
+            );
+            throw new AuthenticationError();
+        }
+
+        logAuthDiagnostic(context, "requireAuth passed", true);
+        return session;
+    } catch (error) {
+        if (!(error instanceof AuthenticationError)) {
+            logAuthDiagnostic(context, "requireAuth threw", getErrorName(error));
+        }
+        throw error;
+    }
 }
 
-export async function requireCustomer(request?: Request): Promise<AuthenticatedSession> {
-    const session = await requireAuth(request);
-    if (session.user.role !== "customer") {
-        throw new AuthorizationError();
-    }
+export async function requireAdmin(
+    request?: Request,
+    diagnosticContext?: AuthDiagnosticContext
+): Promise<AuthenticatedSession> {
+    const context =
+        diagnosticContext ??
+        createAuthDiagnosticContext("requireAdmin", request);
 
-    return session;
+    try {
+        const session = await requireAuth(request, context);
+        if (session.user.role !== "admin") {
+            logAuthDiagnostic(
+                context,
+                "requireAdmin threw",
+                "AuthorizationError (role is not admin)"
+            );
+            throw new AuthorizationError();
+        }
+
+        logAuthDiagnostic(context, "requireAdmin passed", true);
+        return session;
+    } catch (error) {
+        if (!(error instanceof AuthorizationError)) {
+            logAuthDiagnostic(context, "requireAdmin threw", getErrorName(error));
+        }
+        throw error;
+    }
+}
+
+export async function requireCustomer(
+    request?: Request,
+    diagnosticContext?: AuthDiagnosticContext
+): Promise<AuthenticatedSession> {
+    const context =
+        diagnosticContext ??
+        createAuthDiagnosticContext("requireCustomer", request);
+
+    try {
+        const session = await requireAuth(request, context);
+        if (session.user.role !== "customer") {
+            logAuthDiagnostic(
+                context,
+                "requireCustomer threw",
+                "AuthorizationError (role is not customer)"
+            );
+            throw new AuthorizationError();
+        }
+
+        logAuthDiagnostic(context, "requireCustomer passed", true);
+        return session;
+    } catch (error) {
+        if (!(error instanceof AuthorizationError)) {
+            logAuthDiagnostic(context, "requireCustomer threw", getErrorName(error));
+        }
+        throw error;
+    }
 }
 
 export async function customerOwnsOrder(

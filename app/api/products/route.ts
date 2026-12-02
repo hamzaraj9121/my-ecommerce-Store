@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/mongoDB";
-import Product from "@/models/product";
+import Product, { PUBLIC_PRODUCT_FIELDS } from "@/models/product";
+import { requireAdmin } from "@/lib/auth/authorization";
+import { getAdminRequestErrorResponse } from "@/lib/auth/apiResponses";
+import { validateRequestOrigin } from "@/lib/auth/origin";
+import { validateProductInput } from "@/lib/validation/product";
 
 function createSlug(name: string) {
   return name
@@ -22,18 +26,21 @@ export async function GET(request: Request) {
     if (section === "new-arrivals") {
       const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
       products = await Product.find({ createdAt: { $gte: thirtyDaysAgo } })
+        .select(PUBLIC_PRODUCT_FIELDS)
         .sort(sort)
         .limit(8);
     } else if (section === "trending") {
       products = await Product.find({ isTrending: true })
+        .select(PUBLIC_PRODUCT_FIELDS)
         .sort(sort)
         .limit(8);
     } else if (section === "gift-set") {
       products = await Product.find({ category: /^Gift Set$/i })
+        .select(PUBLIC_PRODUCT_FIELDS)
         .sort(sort)
         .limit(8);
     } else if (section === null) {
-      products = await Product.find().sort(sort);
+      products = await Product.find().select(PUBLIC_PRODUCT_FIELDS).sort(sort);
     } else {
       return NextResponse.json(
         { message: "Invalid product section." },
@@ -54,34 +61,28 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    await requireAdmin(request);
+    validateRequestOrigin(request);
 
-    const {
-      name,
-      category,
-      brand,
-      colors,
-      description,
-      price,
-      discountPrice,
-      stock,
-      isTrending,
-      images,
-    } = body;
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ message: "Invalid request body." }, { status: 400 });
+    }
 
-    // Required fields
-    if (!name || !description || price === undefined || price === null) {
+    const validation = validateProductInput(body);
+    if (!validation.data || validation.message) {
       return NextResponse.json(
-        {
-          message: "Name, description and price are required.",
-        },
+        { message: validation.message || "Invalid product data." },
         { status: 400 }
       );
     }
 
-    if (isTrending !== undefined && typeof isTrending !== "boolean") {
+    const { data } = validation;
+    if (!data.name || !data.description || data.price === undefined) {
       return NextResponse.json(
-        { message: "isTrending must be a boolean." },
+        { message: "Name, description, and price are required." },
         { status: 400 }
       );
     }
@@ -89,7 +90,7 @@ export async function POST(request: Request) {
     await connectDB();
 
     // Create base slug
-    const baseSlug = createSlug(name);
+    const baseSlug = createSlug(data.name);
 
     // Check if slug already exists
     let slug = baseSlug;
@@ -101,50 +102,32 @@ export async function POST(request: Request) {
     }
 
     const newProduct = await Product.create({
-      name: name.trim(),
+      name: data.name,
       slug,
-
-      description: description.trim(),
-
-      category: category || "General",
-      brand: brand || "",
-
-      colors: Array.isArray(colors)
-        ? colors
-        : colors
-        ? [colors]
-        : [],
-
-      price: Number(price),
-
-      discountPrice:
-        discountPrice !== undefined &&
-        discountPrice !== null &&
-        discountPrice !== ""
-          ? Number(discountPrice)
-          : null,
-
-      stock: Number(stock) || 0,
-      isTrending: isTrending === true,
-
-      images:
-        Array.isArray(images) && images.length > 0
-          ? images
-          : ["/placeholder.jpg"],
-
+      description: data.description,
+      category: data.category || "General",
+      brand: data.brand || "",
+      colors: data.colors || [],
+      price: data.price,
+      discountPrice: data.discountPrice ?? null,
+      stock: data.stock ?? 0,
+      isTrending: data.isTrending === true,
+      images: data.images?.length ? data.images : ["/products/shawl.jpg"],
     });
 
     return NextResponse.json(newProduct, {
       status: 201,
     });
   } catch (error) {
+    const authResponse = getAdminRequestErrorResponse(error);
+    if (authResponse) {
+      return authResponse;
+    }
+
     console.error("POST /api/products error:", error);
 
     return NextResponse.json(
-      {
-        message: "Failed to create product",
-        error: String(error),
-      },
+      { message: "Failed to create product." },
       { status: 500 }
     );
   }
