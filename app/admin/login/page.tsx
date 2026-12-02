@@ -1,7 +1,12 @@
-export default function AdminLoginPage() {
-  return (
-    <div className="p-8 text-white">
-      <h1 className="text-2xl font-bold">Admin Login</h1>
-    </div>
-  );
+import { redirect } from "next/navigation";
+import AdminLoginForm from "@/components/admin/AdminLoginForm";
+import { getSession } from "@/lib/auth/session";
+
+export default async function AdminLoginPage() {
+    const session = await getSession();
+    if (session?.user.role === "admin") {
+        redirect("/admin/dashboard");
+    }
+
+    return <AdminLoginForm />;
 }

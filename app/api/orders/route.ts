@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongoDB";
+import { getSession } from "@/lib/auth/session";
+import { OriginValidationError, validateRequestOrigin } from "@/lib/auth/origin";
 import Order from "@/models/order";
 
 const requiredCustomerFields = [
@@ -36,6 +38,11 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const session = await getSession(request);
+    if (session) {
+      validateRequestOrigin(request);
+    }
+
     const body = await request.json();
     const customer = body?.customer;
     const items = body?.items;
@@ -131,6 +138,7 @@ export async function POST(request: Request) {
       shippingPrice,
       paymentMethod: paymentMethod.trim(),
       orderStatus: "pending",
+      ...(session?.user.role === "customer" ? { userId: session.user.id } : {}),
     });
 
     return NextResponse.json(
@@ -138,6 +146,13 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch (error) {
+    if (error instanceof OriginValidationError) {
+      return NextResponse.json(
+        { message: "Request origin is not allowed." },
+        { status: 403 }
+      );
+    }
+
     console.error("POST /api/orders error:", error);
 
     return NextResponse.json(

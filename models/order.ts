@@ -27,6 +27,13 @@ const orderItemSchema = new Schema(
 
 const orderSchema = new Schema(
   {
+    // null for guest orders; populated for authenticated customer orders
+    userId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+      index: true, // regular index for authenticated customer order lookups
+    },
     customer: {
       fullName: { type: String, required: true, trim: true },
       phoneNumber: { type: String, required: true, trim: true },

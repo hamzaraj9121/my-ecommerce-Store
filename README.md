@@ -20,6 +20,17 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Authentication
+
+- `POST /api/auth/register` creates customer accounts only.
+- `POST /api/auth/login` creates a database-backed session.
+- `POST /api/auth/logout` revokes the current session.
+- `GET /api/auth/me` returns the authenticated user or `401`.
+
+Set `MONGODB_URI` and `APP_ORIGIN` before using the authentication APIs. Production authentication rate limits are stored in MongoDB; development limits are process-local and reset when the server restarts.
+
+Create the first admin interactively with `npm run provision:admin` (Node.js 22.18 or newer). The script prompts for the admin details and hides password input. It can only bootstrap the first admin; if interrupted after claiming the bootstrap lock, inspect the `_auth_bootstrap` collection before retrying.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
