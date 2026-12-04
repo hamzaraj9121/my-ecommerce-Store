@@ -2,9 +2,11 @@
 
 import { ShoppingBag, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
 export interface ProductCardProduct {
   _id: string;
+  slug: string;
   name: string;
   price: number;
   description: string;
@@ -39,19 +41,25 @@ export default function ProductCard({
     <>
       <div className="group min-w-[260px]  overflow-hidden   ">
         <div className="relative h-96 overflow-hidden ">
-          <img
-            src={image}
-            alt={product.name}
-            loading="lazy"
-            decoding="async"
-            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[0.97]"
-          />
+          <Link
+            href={`/products/${product.slug}`}
+            aria-label={`View ${product.name}`}
+            className="absolute inset-0 block"
+          >
+            <img
+              src={image}
+              alt={product.name}
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[0.97]"
+            />
+          </Link>
 
-          <div className="absolute inset-x-0 bottom-0 flex justify-center pb-4 opacity-0 transition duration-300 md:group-hover:opacity-100">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-4 opacity-0 transition duration-300 md:group-hover:opacity-100">
             <button
               type="button"
               onClick={() => setIsModalOpen(true)}
-              className="inline-flex items-center justify-center  bg-amber-400 px-6 py-3 text-sm font-semibold uppercase tracking-[0.12em] text-slate-950 shadow-lg shadow-amber-400/20 transition hover:bg-amber-300"
+              className="pointer-events-auto inline-flex items-center justify-center  bg-amber-400 px-6 py-3 text-sm font-semibold uppercase tracking-[0.12em] text-slate-950 shadow-lg shadow-amber-400/20 transition hover:bg-amber-300"
             >
               Quick view
             </button>
@@ -59,7 +67,9 @@ export default function ProductCard({
         </div>
 
         <div className="px-5 pb-5 pt-4">
-          <h3 className="text-md font-sans tracking-tight text-slate-900">{product.name}</h3>
+          <h3 className="text-md font-sans tracking-tight text-slate-900">
+            <Link href={`/products/${product.slug}`}>{product.name}</Link>
+          </h3>
           <p className="mt-1 h-5 max-w-[200px] overflow-hidden text-sm leading-5 text-gray-500 line-clamp-2">{product.description}</p>
           <div className="mt-2 flex flex-col gap-1">
             {discountPrice !== null ? (
@@ -93,11 +103,16 @@ export default function ProductCard({
     text-white
     cursor-pointer
   "
+  onClick={(event) => {
+    event.preventDefault();
+    event.stopPropagation();
+  }}
 >
   <span
     className="
       absolute
       inset-0
+      pointer-events-none
       origin-left
       scale-x-0
       bg-white
@@ -203,6 +218,7 @@ export default function ProductCard({
     className="
       absolute
       inset-0
+      pointer-events-none
       bg-white
       transition-transform
       duration-500

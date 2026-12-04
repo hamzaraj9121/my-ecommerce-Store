@@ -18,6 +18,7 @@ function isProductCardProduct(value: unknown): value is ProductCardProduct {
 
   return (
     typeof product._id === "string" &&
+    typeof product.slug === "string" &&
     typeof product.name === "string" &&
     typeof product.description === "string" &&
     typeof product.price === "number" &&

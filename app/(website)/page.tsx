@@ -45,13 +45,13 @@ export default function Home() {
 
       <div className="hidden md:block">
           <ShopByCategory></ShopByCategory>
+      <TopPick />
         <DesktopUser/>
           <CustomerTestimonials></CustomerTestimonials>
 </div>
 
 
     
-      <TopPick />
       <CustomerSubscription/>
      
       <Footer />
