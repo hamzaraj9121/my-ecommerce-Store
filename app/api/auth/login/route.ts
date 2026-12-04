@@ -58,19 +58,24 @@ export async function POST(request: Request) {
         const user = await User.findOne({ email }).select("+passwordHash").exec();
         const passwordIsValid =
             user !== null && (await verifyPassword(password, user.passwordHash));
+        const profileIsValid =
+            user !== null &&
+            typeof user.fullName === "string" &&
+            user.fullName.trim().length > 0 &&
+            user.fullName.trim().length <= 100 &&
+            typeof user.email === "string" &&
+            user.email.trim().length > 0 &&
+            /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user.email.trim());
 
         if (
             !user ||
             (user.role !== "customer" && user.role !== "admin") ||
-            !passwordIsValid
+            !passwordIsValid ||
+            !profileIsValid
         ) {
-            console.log("User found:", !!user);
-console.log("User role:", user?.role);
-console.log("Password valid:", passwordIsValid);
             return NextResponse.json(
                 { message: "Invalid email or password." },
                 { status: 401 }
-                
             );
         }
 
