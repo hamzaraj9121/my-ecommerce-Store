@@ -9,7 +9,7 @@ const images = [
 ];
 
 export default function MobileHero() {
-  
+  const [current, setCurrent] = useState(0);
 
   // Auto slide
   useEffect(() => {
