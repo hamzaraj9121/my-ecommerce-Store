@@ -73,13 +73,11 @@ export default function CartDrawer() {
                 >
                   <div className="relative h-24 w-20 shrink-0 overflow-hidden bg-gray-100">
                     {item.image ? (
-                      <Image
-                        src={item.image}
-                        alt={item.name}
-                        fill
-                        sizes="80px"
-                        className="object-cover"
-                      />
+                      <img
+      src={item.image}
+      alt={item.name}
+      className="h-full w-full object-cover"
+    />
                     ) : null}
                   </div>
                   <div className="min-w-0 flex-1">

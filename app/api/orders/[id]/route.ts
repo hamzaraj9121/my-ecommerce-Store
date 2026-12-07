@@ -4,6 +4,8 @@ import { requireAdmin } from "@/lib/auth/authorization";
 import { getAdminRequestErrorResponse } from "@/lib/auth/apiResponses";
 import { validateRequestOrigin } from "@/lib/auth/origin";
 import Order, { ORDER_STATUSES, type OrderStatus } from "@/models/order";
+import mongoose from "mongoose";
+import Product from "@/models/product";
 
 function isOrderStatus(value: unknown): value is OrderStatus {
   return (
@@ -107,11 +109,39 @@ export async function PATCH(
       );
     }
 
-    const order = await Order.findByIdAndUpdate(
-      id,
+   let order = null as Record<string, unknown> | null;
+const dbSession = await mongoose.startSession();
+
+try {
+  await dbSession.withTransaction(async () => {
+    const updated = await Order.findOneAndUpdate(
+      // update sirf tab ho jab status beech mein na badla ho
+      { _id: id, orderStatus: existingOrder.orderStatus ?? null },
       { $set: { orderStatus } },
-      { new: true, runValidators: true }
+      { new: true, runValidators: true, session: dbSession }
     ).lean();
+
+    if (updated && orderStatus === "cancelled") {
+      for (const item of updated.items) {
+        await Product.updateOne(
+          { _id: item.productId },
+          { $inc: { stock: item.quantity } },
+          { session: dbSession }
+        );
+      }
+    }
+    order = updated;
+  });
+} finally {
+  await dbSession.endSession();
+}
+
+if (!order) {
+  return NextResponse.json(
+    { message: "Order changed. Please refresh and try again." },
+    { status: 409 }
+  );
+}
 
     return NextResponse.json(serializeOrder(order), {
       headers: { "Cache-Control": "private, no-store" },
