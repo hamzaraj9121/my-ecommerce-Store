@@ -34,6 +34,8 @@ interface AddProductModalProps {
   colors: string[];
   addColor: (color: string) => void;
   removeColor: (color: string) => void;
+  sizes: string;
+  setSizes: (val: string) => void;
   description: string;
   setDescription: (val: string) => void;
   price: string;
@@ -70,6 +72,8 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
   colors,
   addColor,
   removeColor,
+  sizes,
+  setSizes,
   description,
   setDescription,
   price,
@@ -257,6 +261,22 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                   ))}
                 </div>
               )}
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-black mb-1.5">
+                Available Sizes
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Small, Medium, Large"
+                value={sizes}
+                onChange={(event) => setSizes(event.target.value)}
+                className="w-full bg-white border border-slate-700/90 rounded-xl px-4 py-2.5 text-sm text-black placeholder-slate-500 focus:outline-none"
+              />
+              <p className="mt-1 text-xs text-slate-500">
+                Separate each size with a comma.
+              </p>
             </div>
 
             {/* Description */}

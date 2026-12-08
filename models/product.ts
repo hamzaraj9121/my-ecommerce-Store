@@ -48,6 +48,11 @@ const productSchema = new Schema(
       default: [],
     },
 
+    sizes: {
+      type: [String],
+      default: [],
+    },
+
     stock: {
       type: Number,
       default: 0,
@@ -68,6 +73,6 @@ const Product =
   mongoose.model("Product", productSchema);
 
 export const PUBLIC_PRODUCT_FIELDS =
-  "_id name slug description category brand price discountPrice images colors stock isTrending createdAt updatedAt";
+  "_id name slug description category brand price discountPrice images colors sizes stock isTrending createdAt updatedAt";
 
 export default Product;

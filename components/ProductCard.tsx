@@ -1,8 +1,12 @@
 "use client";
 
+import { useDispatch } from "react-redux";
+import { addToCart, openCart } from "@/store/slices/cartslice";
 import { ShoppingBag, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
+
 
 export interface ProductCardProduct {
   _id: string;
@@ -10,19 +14,44 @@ export interface ProductCardProduct {
   name: string;
   price: number;
   description: string;
+  stock?: number;
+  colors?: string[];
+  sizes?: string[];
   discountPrice?: number | null;
   images: string[];
 }
 
 export default function ProductCard({
   product,
+  layout = "carousel",
 }: {
   product: ProductCardProduct;
+  layout?: "carousel" | "grid";
 }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const image = product.images[0] || "/products/shawl.jpg";
   const discountPrice = product.discountPrice ?? null;
   const displayPrice = discountPrice ?? product.price;
+
+  const dispatch = useDispatch();
+const stock = product.stock ?? 0;
+
+const handleAddToCart = () => {
+  if (stock < 1) return;
+  dispatch(addToCart({
+    productId: product._id,
+    name: product.name,
+    slug: product.slug,
+    image,
+    price: displayPrice,
+    quantity: 1,
+    size: product.sizes?.[0] ?? "Free Size",
+    color: product.colors?.[0] ?? "Default",
+    maxQuantity: stock,
+  }));
+  setIsModalOpen(false);
+  dispatch(openCart());
+};
 
   useEffect(() => {
     if (!isModalOpen) return;
@@ -39,18 +68,31 @@ export default function ProductCard({
 
   return (
     <>
-      <div className="group min-w-[260px]  overflow-hidden   ">
-        <div className="relative h-96 overflow-hidden ">
+      <div
+        className={`group overflow-hidden ${
+          layout === "grid" ? "w-full min-w-0" : "min-w-[260px]"
+        }`}
+      >
+        <div
+          className={`relative overflow-hidden ${
+            layout === "grid" ? "aspect-[3/4]" : "h-96"
+          }`}
+        >
           <Link
             href={`/products/${product.slug}`}
             aria-label={`View ${product.name}`}
             className="absolute inset-0 block"
           >
-            <img
+            <Image
               src={image}
               alt={product.name}
-              loading="lazy"
-              decoding="async"
+              fill
+              sizes={
+                layout === "grid"
+                  ? "(max-width: 768px) 50vw, (max-width: 1280px) 33vw, 25vw"
+                  : "260px"
+              }
+              unoptimized={image.startsWith("http")}
               className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[0.97]"
             />
           </Link>
@@ -103,10 +145,8 @@ export default function ProductCard({
     text-white
     cursor-pointer
   "
-  onClick={(event) => {
-    event.preventDefault();
-    event.stopPropagation();
-  }}
+ onClick={handleAddToCart}
+disabled={stock < 1}
 >
   <span
     className="
@@ -151,11 +191,12 @@ export default function ProductCard({
             onClick={(event) => event.stopPropagation()}
           >
             <div className="relative h-72 w-full">
-              <img
+              <Image
                 src={image}
                 alt={product.name}
-                loading="lazy"
-                decoding="async"
+                fill
+                sizes="(max-width: 768px) 100vw, 1024px"
+                unoptimized={image.startsWith("http")}
                 className="absolute inset-0 h-full w-full object-cover"
               />
             </div>
@@ -171,7 +212,8 @@ export default function ProductCard({
 
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={handleAddToCart}
+disabled={stock < 1}
                   className="rounded-full p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
                   aria-label="Close product preview"
                 >

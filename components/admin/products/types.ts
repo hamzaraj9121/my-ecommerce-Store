@@ -5,6 +5,7 @@ export interface ProductType {
   category: string;
   brand: string;
   colors: string[];
+  sizes?: string[];
   description: string;
   price: number;
   discountPrice?: number | null;

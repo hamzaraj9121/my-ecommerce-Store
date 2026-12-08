@@ -40,6 +40,7 @@ export default function AdminProductsPage() {
   const [brand, setBrand] = useState("");
   const [colorInput, setColorInput] = useState("");
   const [colors, setColors] = useState<string[]>([]);
+  const [sizes, setSizes] = useState("");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState<string>("");
   const [discountPrice, setDiscountPrice] = useState<string>("");
@@ -120,6 +121,7 @@ export default function AdminProductsPage() {
     setBrand("");
     setColorInput("");
     setColors([]);
+    setSizes("");
     setDescription("");
     setPrice("");
     setDiscountPrice("");
@@ -142,6 +144,7 @@ export default function AdminProductsPage() {
     setCustomCategory(PRESET_CATEGORIES.includes(product.category) ? "" : product.category);
     setBrand(product.brand);
     setColors(product.colors || []);
+    setSizes(product.sizes?.join(", ") || "");
     setDescription(product.description);
     setPrice(String(product.price));
     setDiscountPrice(product.discountPrice == null ? "" : String(product.discountPrice));
@@ -177,6 +180,10 @@ export default function AdminProductsPage() {
       category: finalCategory,
       brand: brand.trim() || "Generic",
       colors: colors.length > 0 ? colors : ["Default"],
+      sizes: sizes
+        .split(",")
+        .map((size) => size.trim())
+        .filter(Boolean),
       description: description.trim() || "No description provided.",
       price: parseFloat(price),
       discountPrice: discountPrice ? parseFloat(discountPrice) : null,
@@ -380,6 +387,8 @@ export default function AdminProductsPage() {
         colors={colors}
         addColor={addColor}
         removeColor={removeColor}
+        sizes={sizes}
+        setSizes={setSizes}
         description={description}
         setDescription={setDescription}
         price={price}

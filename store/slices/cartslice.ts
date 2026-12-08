@@ -26,6 +26,9 @@ const cartSlice = createSlice({
   name: "cart",
   initialState,
   reducers: {
+    hydrateCart: (state, action: PayloadAction<CartItem[]>) => {
+  state.items = action.payload;
+},
     addToCart: (state, action: PayloadAction<CartItem>) => {
       const item = action.payload;
       if (!item.productId || !item.name || !item.slug || item.maxQuantity < 1) {
@@ -45,6 +48,10 @@ const cartSlice = createSlice({
           existingItem.maxQuantity
         );
         existingItem.maxQuantity = item.maxQuantity;
+        existingItem.quantity = Math.min(
+          existingItem.quantity + item.quantity,
+          item.maxQuantity
+        );
         return;
       }
 
@@ -95,6 +102,7 @@ const cartSlice = createSlice({
 });
 
 export const {
+  hydrateCart,
   addToCart,
   updateQuantity,
   removeFromCart,

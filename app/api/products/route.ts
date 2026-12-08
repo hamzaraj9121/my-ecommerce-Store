@@ -5,6 +5,11 @@ import { requireAdmin } from "@/lib/auth/authorization";
 import { getAdminRequestErrorResponse } from "@/lib/auth/apiResponses";
 import { validateRequestOrigin } from "@/lib/auth/origin";
 import { validateProductInput } from "@/lib/validation/product";
+import {
+  getProductCatalogFilters,
+  getProductCatalogPage,
+  isValidProductCatalogCursor,
+} from "@/lib/productCatalog";
 
 function createSlug(name: string) {
   return name
@@ -17,9 +22,47 @@ function createSlug(name: string) {
 
 export async function GET(request: Request) {
   try {
+    const url = new URL(request.url);
+    const params = url.searchParams;
+
+    if (params.get("catalog") === "1") {
+      const filters = getProductCatalogFilters(params);
+      const minPriceValue = params.get("minPrice");
+      const maxPriceValue = params.get("maxPrice");
+      const hasInvalidPrice = [minPriceValue, maxPriceValue].some(
+        (value) =>
+          value !== null &&
+          value.trim() !== "" &&
+          (!Number.isFinite(Number(value)) || Number(value) < 0)
+      );
+
+      if (
+        hasInvalidPrice ||
+        (filters.minPrice !== undefined &&
+          filters.maxPrice !== undefined &&
+          filters.minPrice > filters.maxPrice)
+      ) {
+        return NextResponse.json(
+          { message: "Invalid product price range." },
+          { status: 400 }
+        );
+      }
+
+      const cursor = params.get("cursor") ?? undefined;
+      if (cursor && !isValidProductCatalogCursor(cursor, filters.sort)) {
+        return NextResponse.json(
+          { message: "Invalid product catalog cursor." },
+          { status: 400 }
+        );
+      }
+
+      const page = await getProductCatalogPage(filters, cursor);
+      return NextResponse.json(page);
+    }
+
     await connectDB();
 
-    const section = new URL(request.url).searchParams.get("section");
+    const section = params.get("section");
     const sort = { createdAt: -1 as const };
     let products;
 
@@ -108,6 +151,7 @@ export async function POST(request: Request) {
       category: data.category || "General",
       brand: data.brand || "",
       colors: data.colors || [],
+      sizes: data.sizes || [],
       price: data.price,
       discountPrice: data.discountPrice ?? null,
       stock: data.stock ?? 0,

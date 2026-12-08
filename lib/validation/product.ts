@@ -4,6 +4,7 @@ export interface ProductWriteInput {
   category?: string;
   brand?: string;
   colors?: string[];
+  sizes?: string[];
   price?: number;
   discountPrice?: number | null;
   stock?: number;
@@ -26,6 +27,7 @@ const editableFields = new Set([
   "category",
   "brand",
   "colors",
+  "sizes",
   "description",
   "price",
   "discountPrice",
@@ -201,6 +203,25 @@ export function validateProductInput(
       };
     }
     data.colors = value.colors.map((color) => (color as string).trim());
+  }
+
+  if (has("sizes")) {
+    if (
+      !Array.isArray(value.sizes) ||
+      value.sizes.length > 20 ||
+      value.sizes.some(
+        (size) =>
+          typeof size !== "string" ||
+          !size.trim() ||
+          size.trim().length > 50
+      )
+    ) {
+      return {
+        data: null,
+        message: "Sizes must be an array of up to 20 strings, 50 characters each.",
+      };
+    }
+    data.sizes = value.sizes.map((size) => (size as string).trim());
   }
 
   if (has("images")) {
