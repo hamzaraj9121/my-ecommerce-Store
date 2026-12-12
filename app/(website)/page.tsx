@@ -16,6 +16,7 @@ import ShopByCategoryMobile from "@/components/mobile/shopBycatgry";
 import CustomerTestimonials from "@/components/desktop/restominols";
 import CustomerSubscription from "@/components/CustomerSubsc";
 import MobileHero from "@/components/mobile/mobileheroSlider";
+import CustomerChat from "@/components/chat/CustomerChat";
 
 
 export default function Home() {
@@ -52,6 +53,7 @@ export default function Home() {
 
 
     
+      <CustomerChat />
       <CustomerSubscription/>
      
       <Footer />
