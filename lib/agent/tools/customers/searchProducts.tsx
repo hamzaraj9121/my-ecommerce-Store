@@ -44,17 +44,5 @@ execute: async ({ query, size, maxPrice, inStockOnly }) => {
 
   console.log("SEARCH:", { query, found: products.length, filter: JSON.stringify(filter) });
   // ...same return as before
-
-    return products.map((p: any) => ({
-      name: p.name,
-      category: p.category,
-      brand: p.brand,
-      price: p.discountPrice ?? p.price,
-      originalPrice: p.discountPrice ? p.price : undefined,
-      colors: p.colors,
-      sizes: p.sizes,
-      inStock: p.stock > 0,
-      link: `/products/${p.slug}`, // adjust to your real product URL
-    }));
-  },
+},
 });
