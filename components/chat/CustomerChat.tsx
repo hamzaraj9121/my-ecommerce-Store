@@ -4,12 +4,41 @@ import { useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 
+const genericErrorMessage = "The assistant is busy right now. Please try again in a moment.";
+
+function getErrorMessage(error: Error | undefined) {
+  if (!error) return genericErrorMessage;
+
+  const responseBody =
+    "responseBody" in error && typeof error.responseBody === "string"
+      ? error.responseBody
+      : error.message;
+
+  try {
+    const body: unknown = JSON.parse(responseBody);
+    if (
+      typeof body === "object" &&
+      body !== null &&
+      "message" in body &&
+      typeof body.message === "string"
+    ) {
+      return body.message;
+    }
+  } catch {
+    return genericErrorMessage;
+  }
+
+  return genericErrorMessage;
+}
+
 export default function CustomerChat() {
   const [input, setInput] = useState("");
-  const { messages, sendMessage, status } = useChat({
+  const { messages, sendMessage, status, error, regenerate } = useChat({
     transport: new DefaultChatTransport({ api: "/api/chat/customer" }),
   });
   const busy = status === "submitted" || status === "streaming";
+  const lastMessage = messages[messages.length - 1];
+  const showError = Boolean(error) || (status === "ready" && lastMessage?.role === "user");
 
   return (
     <div className="flex h-[480px] w-80 flex-col rounded-xl border bg-white shadow-lg">
@@ -31,6 +60,14 @@ export default function CustomerChat() {
           </div>
         ))}
         {status === "submitted" && <p className="text-gray-400">Typing…</p>}
+        {showError && (
+          <div role="alert" className="rounded bg-red-50 p-2 text-sm text-red-700">
+            {getErrorMessage(error)}
+            <button type="button" onClick={() => regenerate()} className="ml-2 underline">
+              Retry
+            </button>
+          </div>
+        )}
       </div>
 
       <form
