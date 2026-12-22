@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { X } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
@@ -13,7 +12,15 @@ import type { AppDispatch, RootState } from "@/store/store";
 
 export default function CartDrawer() {
   const dispatch = useDispatch<AppDispatch>();
-  const { items, isCartOpen } = useSelector((state: RootState) => state.cart);
+  const {
+    items,
+    isCartOpen,
+    isServerSynced,
+    isSyncing,
+  } = useSelector((state: RootState) => state.cart);
+  const syncError = useSelector(
+    (state: RootState) => state.cart.syncError
+  );
   const subtotal = items.reduce(
     (total, item) => total + item.price * item.quantity,
     0
@@ -52,7 +59,23 @@ export default function CartDrawer() {
           </button>
         </div>
 
-        {items.length === 0 ? (
+        {syncError ? (
+          <p
+            role="alert"
+            className="border-b border-red-200 bg-red-50 px-6 py-3 text-sm text-red-700"
+          >
+            {syncError}
+          </p>
+        ) : null}
+
+        {!isServerSynced || isSyncing ? (
+          <div
+            aria-busy="true"
+            className="flex flex-1 items-center justify-center px-6 text-sm text-gray-500"
+          >
+            Updating cart...
+          </div>
+        ) : items.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
             <p className="text-lg font-semibold text-gray-900">Your cart is empty</p>
             <Link
@@ -104,6 +127,7 @@ export default function CartDrawer() {
                             )
                           }
                           aria-label={`Decrease ${item.name} quantity`}
+                          disabled={isSyncing}
                           className="px-2.5 py-1 text-sm"
                         >
                           -
@@ -122,7 +146,9 @@ export default function CartDrawer() {
                             )
                           }
                           aria-label={`Increase ${item.name} quantity`}
-                          disabled={item.quantity >= item.maxQuantity}
+                          disabled={
+                            isSyncing || item.quantity >= item.maxQuantity
+                          }
                           className="px-2.5 py-1 text-sm disabled:cursor-not-allowed disabled:text-gray-300"
                         >
                           +
@@ -135,6 +161,7 @@ export default function CartDrawer() {
                     <button
                       type="button"
                       onClick={() => dispatch(removeFromCart(item))}
+                      disabled={isSyncing}
                       className="mt-2 text-xs text-gray-500 underline underline-offset-4 hover:text-black"
                     >
                       Remove
