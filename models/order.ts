@@ -49,6 +49,19 @@ const orderSchema = new Schema(
     shippingMethod: { type: String, required: true },
     shippingPrice: { type: Number, required: true, min: 0 },
     paymentMethod: { type: String, required: true },
+    idempotencyKey: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
+    idempotencyRequestHash: {
+      type: String,
+      default: "",
+    },
+    stockRestored: {
+      type: Boolean,
+      default: false,
+    },
     orderStatus: {
       type: String,
       enum: ORDER_STATUSES,

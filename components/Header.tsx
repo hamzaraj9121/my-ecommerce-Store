@@ -5,13 +5,13 @@ import {
   Heart,
   Menu,
   ShoppingCart,
-  User,
   X,
 } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { openCart } from "@/store/slices/cartslice";
 import type { AppDispatch, RootState } from "@/store/store";
 import Sidebar from "./sidebaar";
+import CustomerAuthLinks from "./customer/CustomerAuthLinks";
 
 const navigationItems = ["Home", "Shawls", "Stoles", "Gift Sets", "Collections"];
 
@@ -111,13 +111,7 @@ export default function Header() {
                 )}
               </button>
 
-              <button
-                type="button"
-                aria-label="Account"
-                className="text-gray-800 transition hover:text-gray-500"
-              >
-                <User size={21} strokeWidth={1.7} />
-              </button>
+              <CustomerAuthLinks />
             </div>
           </div>
         </div>

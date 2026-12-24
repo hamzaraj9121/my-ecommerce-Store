@@ -6,6 +6,11 @@ import { OriginValidationError, validateRequestOrigin } from "@/lib/auth/origin"
 import { checkAuthRateLimit } from "@/lib/auth/rateLimit";
 import { verifyPassword } from "@/lib/auth/password";
 import User from "@/models/user";
+import {
+    clearGuestCartCookie,
+    getGuestCartTokenHash,
+} from "@/lib/cart/serverCart";
+import { mergeGuestCartIntoCustomer } from "@/lib/cart/mergeCart";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -79,7 +84,18 @@ export async function POST(request: Request) {
             );
         }
 
+        const guestTokenHash = await getGuestCartTokenHash();
         await createSession(user._id);
+
+        let cartWarnings: string[] = [];
+        if (user.role === "customer" && guestTokenHash) {
+            const mergeResult = await mergeGuestCartIntoCustomer(
+                String(user._id),
+                guestTokenHash
+            );
+            cartWarnings = mergeResult.warnings;
+            await clearGuestCartCookie();
+        }
 
         return NextResponse.json({
             user: {
@@ -88,6 +104,7 @@ export async function POST(request: Request) {
                 email: user.email,
                 role: user.role,
             },
+            cartWarnings,
         }, { headers: { "Cache-Control": "no-store" } });
     } catch (error) {
         if (error instanceof OriginValidationError) {

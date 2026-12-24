@@ -1,6 +1,7 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 export interface CartItem {
+  id?: string;
   productId: string;
   name: string;
   slug: string;
@@ -10,16 +11,23 @@ export interface CartItem {
   size: string;
   color: string;
   maxQuantity: number;
+  available?: boolean;
 }
 
-interface CartState {
+export interface CartState {
   items: CartItem[];
   isCartOpen: boolean;
+  isServerSynced: boolean;
+  isSyncing: boolean;
+  syncError: string;
 }
 
 const initialState: CartState = {
   items: [],
   isCartOpen: false,
+  isServerSynced: false,
+  isSyncing: false,
+  syncError: "",
 };
 
 const cartSlice = createSlice({
@@ -27,70 +35,59 @@ const cartSlice = createSlice({
   initialState,
   reducers: {
     hydrateCart: (state, action: PayloadAction<CartItem[]>) => {
-  state.items = action.payload;
-},
+      state.items = action.payload;
+      state.isSyncing = false;
+    },
     addToCart: (state, action: PayloadAction<CartItem>) => {
-      const item = action.payload;
-      if (!item.productId || !item.name || !item.slug || item.maxQuantity < 1) {
+      void action;
+      if (!state.isServerSynced) {
+        state.syncError = "Your cart is still loading. Please try again.";
         return;
       }
-
-      const existingItem = state.items.find(
-        (cartItem) =>
-          cartItem.productId === item.productId &&
-          cartItem.size === item.size &&
-          cartItem.color === item.color
-      );
-
-      if (existingItem) {
-        existingItem.quantity = Math.min(
-          existingItem.quantity + item.quantity,
-          existingItem.maxQuantity
-        );
-        existingItem.maxQuantity = item.maxQuantity;
-        existingItem.quantity = Math.min(
-          existingItem.quantity + item.quantity,
-          item.maxQuantity
-        );
+      if (state.isSyncing) {
         return;
       }
-
-      state.items.push({
-        ...item,
-        quantity: Math.min(item.quantity, item.maxQuantity),
-      });
+      state.isSyncing = true;
+      state.syncError = "";
     },
     updateQuantity: (
       state,
       action: PayloadAction<{ productId: string; size: string; color: string; quantity: number }>
     ) => {
-      const item = state.items.find(
-        (cartItem) =>
-          cartItem.productId === action.payload.productId &&
-          cartItem.size === action.payload.size &&
-          cartItem.color === action.payload.color
-      );
-
-      if (item) {
-        item.quantity = Math.max(
-          1,
-          Math.min(action.payload.quantity, item.maxQuantity)
-        );
+      void action;
+      if (!state.isServerSynced || state.isSyncing) {
+        return;
       }
+      state.isSyncing = true;
+      state.syncError = "";
     },
     removeFromCart: (
       state,
       action: PayloadAction<{ productId: string; size: string; color: string }>
     ) => {
-      state.items = state.items.filter(
-        (item) =>
-          item.productId !== action.payload.productId ||
-          item.size !== action.payload.size ||
-          item.color !== action.payload.color
-      );
+      void action;
+      if (!state.isServerSynced || state.isSyncing) {
+        return;
+      }
+      state.isSyncing = true;
+      state.syncError = "";
     },
     clearCart: (state) => {
-      state.items = [];
+      if (!state.isServerSynced || state.isSyncing) {
+        return;
+      }
+      state.isSyncing = true;
+      state.syncError = "";
+    },
+    markServerCartReady: (state) => {
+      state.isServerSynced = true;
+    },
+    setCartSyncError: (state, action: PayloadAction<string>) => {
+      state.syncError = action.payload;
+      state.isSyncing = false;
+    },
+    clearCartSyncError: (state) => {
+      state.syncError = "";
     },
     openCart: (state) => {
       state.isCartOpen = true;
@@ -107,6 +104,9 @@ export const {
   updateQuantity,
   removeFromCart,
   clearCart,
+  markServerCartReady,
+  setCartSyncError,
+  clearCartSyncError,
   openCart,
   closeCart,
 } =

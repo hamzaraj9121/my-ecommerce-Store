@@ -65,7 +65,7 @@ export async function POST(req: Request) {
 
   const customerName = session?.user?.fullName;
   const model =
-    process.env.GOOGLE_GENERATIVE_AI_MODEL?.trim() || "gemini-3.1-flash-lite"; // Must exist in Google AI Studio.
+    process.env.GOOGLE_GENERATIVE_AI_MODEL?.trim() || "gemini-3.5-flash-lite"; // Must exist in Google AI Studio.
 
   const result = streamText({
     model: google(model),

@@ -7,6 +7,13 @@ import Order, { ORDER_STATUSES, type OrderStatus } from "@/models/order";
 import mongoose from "mongoose";
 import Product from "@/models/product";
 
+class OrderChangedError extends Error {
+  constructor() {
+    super("Order changed");
+    this.name = "OrderChangedError";
+  }
+}
+
 function isOrderStatus(value: unknown): value is OrderStatus {
   return (
     typeof value === "string" &&
@@ -95,13 +102,16 @@ export async function PATCH(
       return NextResponse.json({ message: "Invalid order ID." }, { status: 400 });
     }
     await connectDB();
-    const existingOrder = await Order.findById(id).select("orderStatus status").lean();
+    const existingOrder = await Order.findById(id)
+      .select("orderStatus status stockRestored")
+      .lean();
 
     if (!existingOrder) {
       return NextResponse.json({ message: "Order not found" }, { status: 404 });
     }
 
-    const currentStatus = existingOrder.orderStatus || existingOrder.status || "pending";
+    const currentStatus =
+      existingOrder.orderStatus || existingOrder.status || "pending";
     if (currentStatus === "delivered" || currentStatus === "cancelled") {
       return NextResponse.json(
         { message: `A ${currentStatus} order cannot be changed.` },
@@ -109,39 +119,71 @@ export async function PATCH(
       );
     }
 
-   let order = null as Record<string, unknown> | null;
-const dbSession = await mongoose.startSession();
+    let order = null as Record<string, unknown> | null;
+    const dbSession = await mongoose.startSession();
 
-try {
-  await dbSession.withTransaction(async () => {
-    const updated = await Order.findOneAndUpdate(
-      // update sirf tab ho jab status beech mein na badla ho
-      { _id: id, orderStatus: existingOrder.orderStatus ?? null },
-      { $set: { orderStatus } },
-      { new: true, runValidators: true, session: dbSession }
-    ).lean();
+    try {
+      await dbSession.withTransaction(async () => {
+        const updated = await Order.findOneAndUpdate(
+          {
+            _id: id,
+            orderStatus: currentStatus,
+            stockRestored: { $ne: true },
+          },
+          {
+            $set: {
+              orderStatus,
+              ...(orderStatus === "cancelled"
+                ? { stockRestored: true }
+                : {}),
+            },
+          },
+          {
+            returnDocument: "after",
+            runValidators: true,
+            session: dbSession,
+          }
+        )
+          .lean()
+          .exec();
 
-    if (updated && orderStatus === "cancelled") {
-      for (const item of updated.items) {
-        await Product.updateOne(
-          { _id: item.productId },
-          { $inc: { stock: item.quantity } },
-          { session: dbSession }
-        );
-      }
+        if (!updated) {
+          throw new OrderChangedError();
+        }
+
+        if (orderStatus === "cancelled") {
+          const quantitiesByProduct = new Map<string, number>();
+          for (const item of updated.items) {
+            const productId = String(item.productId);
+            quantitiesByProduct.set(
+              productId,
+              (quantitiesByProduct.get(productId) || 0) + item.quantity
+            );
+          }
+
+          for (const [productId, quantity] of quantitiesByProduct) {
+            const restored = await Product.updateOne(
+              { _id: productId },
+              { $inc: { stock: quantity } },
+              { session: dbSession }
+            ).exec();
+            if (restored.matchedCount !== 1) {
+              throw new Error("A product could not be restored");
+            }
+          }
+        }
+        order = updated;
+      });
+    } finally {
+      await dbSession.endSession();
     }
-    order = updated;
-  });
-} finally {
-  await dbSession.endSession();
-}
 
-if (!order) {
-  return NextResponse.json(
-    { message: "Order changed. Please refresh and try again." },
-    { status: 409 }
-  );
-}
+    if (!order) {
+      return NextResponse.json(
+        { message: "Order changed. Please refresh and try again." },
+        { status: 409 }
+      );
+    }
 
     return NextResponse.json(serializeOrder(order), {
       headers: { "Cache-Control": "private, no-store" },
@@ -150,6 +192,12 @@ if (!order) {
     const authResponse = getAdminRequestErrorResponse(error);
     if (authResponse) {
       return authResponse;
+    }
+    if (error instanceof OrderChangedError) {
+      return NextResponse.json(
+        { message: "Order changed. Please refresh and try again." },
+        { status: 409 }
+      );
     }
 
     console.error("PATCH /api/orders/[id] error:", error);
