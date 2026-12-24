@@ -11,26 +11,25 @@ export interface OrderCustomerInput {
   orderNote: string;
 }
 
-export interface OrderItemInput {
-  productId: string;
-  quantity: number;
-  size: string;
-  color: string;
-}
-
-export interface CreateOrderInput {
+export interface CheckoutInput {
   customer: OrderCustomerInput;
-  items: OrderItemInput[];
   shippingMethod: typeof STANDARD_SHIPPING_METHOD;
 }
 
-interface OrderValidationResult {
-  data: CreateOrderInput | null;
+interface CheckoutValidationResult {
+  data: CheckoutInput | null;
   message: string | null;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function hasOnlyKeys(
+  value: Record<string, unknown>,
+  allowedKeys: readonly string[]
+): boolean {
+  return Object.keys(value).every((key) => allowedKeys.includes(key));
 }
 
 function parseCustomerString(
@@ -53,9 +52,27 @@ function parseCustomerString(
   return value.trim();
 }
 
-export function validateOrderInput(value: unknown): OrderValidationResult {
-  if (!isRecord(value) || !isRecord(value.customer)) {
-    return { data: null, message: "Customer information is required." };
+export function validateCheckoutInput(
+  value: unknown
+): CheckoutValidationResult {
+  if (
+    !isRecord(value) ||
+    !hasOnlyKeys(value, ["customer", "shippingMethod"]) ||
+    !isRecord(value.customer) ||
+    !hasOnlyKeys(value.customer, [
+      "fullName",
+      "phoneNumber",
+      "address",
+      "city",
+      "email",
+      "postalCode",
+      "orderNote",
+    ])
+  ) {
+    return {
+      data: null,
+      message: "Checkout data contains unsupported fields.",
+    };
   }
 
   const customerInput = value.customer;
@@ -87,48 +104,13 @@ export function validateOrderInput(value: unknown): OrderValidationResult {
   }
 
   if (
-    !Array.isArray(value.items) ||
-    value.items.length === 0 ||
-    value.items.length > 50
-  ) {
-    return {
-      data: null,
-      message: "Provide between 1 and 50 cart items.",
-    };
-  }
-
-  const items: OrderItemInput[] = [];
-  for (const item of value.items) {
-    if (!isRecord(item)) {
-      return { data: null, message: "Cart contains an invalid item." };
-    }
-
-    const { productId, quantity } = item;
-    const size = item.size === undefined ? "" : item.size;
-    const color = item.color === undefined ? "" : item.color;
-    if (
-      typeof productId !== "string" ||
-      !/^[a-f\d]{24}$/i.test(productId) ||
-      typeof quantity !== "number" ||
-      !Number.isInteger(quantity) ||
-      quantity < 1 ||
-      quantity > 20 ||
-      typeof size !== "string" ||
-      size.length > 50 ||
-      typeof color !== "string" ||
-      color.length > 50
-    ) {
-      return { data: null, message: "Cart contains an invalid item." };
-    }
-
-    items.push({ productId, quantity, size: size.trim(), color: color.trim() });
-  }
-
-  if (
     typeof value.shippingMethod !== "string" ||
     value.shippingMethod.trim() !== STANDARD_SHIPPING_METHOD
   ) {
-    return { data: null, message: "The selected shipping method is not available." };
+    return {
+      data: null,
+      message: "The selected shipping method is not available.",
+    };
   }
 
   return {
@@ -142,9 +124,23 @@ export function validateOrderInput(value: unknown): OrderValidationResult {
         postalCode,
         orderNote,
       },
-      items,
       shippingMethod: STANDARD_SHIPPING_METHOD,
     },
     message: null,
   };
+}
+
+export function validateIdempotencyKey(
+  value: string | null
+): string | null {
+  if (
+    value === null ||
+    value.trim().length < 8 ||
+    value.trim().length > 128 ||
+    !/^[A-Za-z0-9._:-]+$/.test(value.trim())
+  ) {
+    return null;
+  }
+
+  return value.trim();
 }

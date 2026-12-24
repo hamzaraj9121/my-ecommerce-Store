@@ -1,0 +1,38 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import Header from "@/components/Header";
+import { getSession } from "@/lib/auth/session";
+
+export default async function CustomerAccountPage() {
+  const session = await getSession();
+  if (!session || session.user.role !== "customer") {
+    redirect("/login");
+  }
+
+  return (
+    <main className="min-h-screen bg-[#faf9f7]">
+      <Header />
+      <div className="mx-auto max-w-3xl px-6 pb-16 pt-32">
+        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gray-500">
+          Customer account
+        </p>
+        <h1 className="mt-3 text-3xl font-semibold text-gray-900">
+          My account
+        </h1>
+        <section className="mt-8 rounded-2xl border border-gray-200 bg-white p-6 sm:p-8">
+          <p className="text-sm text-gray-500">Signed in as</p>
+          <p className="mt-2 text-xl font-semibold text-gray-900">
+            {session.user.fullName}
+          </p>
+          <p className="mt-1 text-gray-600">{session.user.email}</p>
+          <Link
+            href="/collections"
+            className="mt-8 inline-block rounded-lg bg-black px-5 py-3 text-sm font-semibold uppercase tracking-wider text-white transition hover:bg-gray-800"
+          >
+            Continue shopping
+          </Link>
+        </section>
+      </div>
+    </main>
+  );
+}

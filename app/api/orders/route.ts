@@ -1,17 +1,19 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongoDB";
 import { requireAdmin } from "@/lib/auth/authorization";
 import { getAdminRequestErrorResponse } from "@/lib/auth/apiResponses";
 import { getSession } from "@/lib/auth/session";
-import { OriginValidationError, validateRequestOrigin } from "@/lib/auth/origin";
-import { createHash } from "node:crypto";
-import { checkAuthRateLimit } from "@/lib/auth/rateLimit";
-import Order from "@/models/order";
-import Product from "@/models/product";
 import {
-  STANDARD_SHIPPING_PRICE,
-  validateOrderInput,
-} from "@/lib/validation/order";
+  OriginValidationError,
+  validateRequestOrigin,
+} from "@/lib/auth/origin";
+import { checkAuthRateLimit } from "@/lib/auth/rateLimit";
+import {
+  CheckoutError,
+  createCheckoutOrder,
+} from "@/lib/checkout/createOrder";
+import Order from "@/models/order";
 
 function serializeOrder(order: Record<string, unknown>) {
   const subtotal = Number(order.subtotal) || 0;
@@ -31,14 +33,19 @@ interface OrderPagination {
   skip: number;
 }
 
-function parseOrderPagination(searchParams: URLSearchParams): OrderPagination | null {
+function parseOrderPagination(
+  searchParams: URLSearchParams
+): OrderPagination | null {
   for (const key of searchParams.keys()) {
     if (key !== "page" && key !== "limit") {
       return null;
     }
   }
 
-  function parseValue(name: "page" | "limit", fallback: number): number | null {
+  function parseValue(
+    name: "page" | "limit",
+    fallback: number
+  ): number | null {
     const values = searchParams.getAll(name);
     if (values.length > 1) {
       return null;
@@ -70,43 +77,11 @@ function parseOrderPagination(searchParams: URLSearchParams): OrderPagination | 
   return { page, limit, skip };
 }
 
-class ProductUnavailableError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "ProductUnavailableError";
-  }
-}
-
-interface StockAdjustment {
-  productId: string;
-  quantity: number;
-}
-
-async function rollbackStock(adjustments: StockAdjustment[]): Promise<boolean> {
-  let failed = false;
-  for (const adjustment of [...adjustments].reverse()) {
-    try {
-      const result = await Product.updateOne(
-        { _id: adjustment.productId },
-        { $inc: { stock: adjustment.quantity } }
-      ).exec();
-      if (result.matchedCount !== 1) {
-        failed = true;
-        console.error(
-          "Stock rollback could not find product:",
-          adjustment.productId
-        );
-      }
-    } catch (error) {
-      failed = true;
-      console.error("Order stock rollback failed:", error);
-    }
-  }
-  return failed;
-}
-
 function getGuestRateLimitKey(request: Request): string {
-  const forwardedFor = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const forwardedFor = request.headers
+    .get("x-forwarded-for")
+    ?.split(",")[0]
+    ?.trim();
   const clientIp =
     forwardedFor || request.headers.get("x-real-ip")?.trim() || "unknown";
   const ipHash = createHash("sha256").update(clientIp).digest("hex");
@@ -157,7 +132,10 @@ export async function GET(request: Request) {
     }
 
     console.error("GET /api/orders error:", error);
-    return NextResponse.json({ message: "Failed to load orders" }, { status: 500 });
+    return NextResponse.json(
+      { message: "Failed to load orders" },
+      { status: 500 }
+    );
   }
 }
 
@@ -167,7 +145,9 @@ export async function POST(request: Request) {
 
     const session = await getSession(request);
     if (!session) {
-      const rateLimit = await checkAuthRateLimit(getGuestRateLimitKey(request));
+      const rateLimit = await checkAuthRateLimit(
+        getGuestRateLimitKey(request)
+      );
       if (!rateLimit.allowed) {
         const retryAfter = Math.max(
           1,
@@ -193,134 +173,24 @@ export async function POST(request: Request) {
       );
     }
 
-    const validation = validateOrderInput(body);
-    if (!validation.data || validation.message) {
-      return NextResponse.json(
-        { message: validation.message || "Invalid order data." },
-        { status: 400 }
-      );
-    }
-
-    await connectDB();
-
-    const { customer, items, shippingMethod } = validation.data;
-    const products = await Product.find({
-      _id: { $in: [...new Set(items.map((item) => item.productId))] },
-    })
-      .select("_id name slug images price discountPrice stock")
-      .lean()
-      .exec();
-    const productsById = new Map(products.map((product) => [String(product._id), product]));
-    const quantitiesByProduct = new Map<string, number>();
-
-    for (const item of items) {
-      const product = productsById.get(item.productId);
-      if (!product) {
-        throw new ProductUnavailableError(
-          "A product in your cart is no longer available."
-        );
-      }
-      quantitiesByProduct.set(
-        item.productId,
-        (quantitiesByProduct.get(item.productId) || 0) + item.quantity
-      );
-    }
-
-    for (const [productId, quantity] of quantitiesByProduct) {
-      const product = productsById.get(productId);
-      if (product && product.stock < quantity) {
-        throw new ProductUnavailableError(
-          `${product.name} is out of stock. Only ${product.stock} available.`
-        );
-      }
-    }
-
-    const orderItems = items.map((item) => {
-      const product = productsById.get(item.productId);
-      if (!product) {
-        throw new ProductUnavailableError(
-          "A product in your cart is no longer available."
-        );
-      }
-      return {
-        productId: String(product._id),
-        name: product.name,
-        slug: product.slug,
-        image: product.images[0] || "",
-        price: product.discountPrice ?? product.price,
-        quantity: item.quantity,
-        size: item.size,
-        color: item.color,
-      };
-    });
-
-    const subtotal = orderItems.reduce(
-      (total, item) => total + item.price * item.quantity,
-      0
+    const result = await createCheckoutOrder(
+      request,
+      body,
+      request.headers.get("Idempotency-Key")
     );
-    const shippingPrice = STANDARD_SHIPPING_PRICE;
-    const total = subtotal + shippingPrice;
-    const adjustments: StockAdjustment[] = [];
 
-    try {
-      for (const [productId, quantity] of quantitiesByProduct) {
-        const updatedProduct = await Product.findOneAndUpdate(
-          { _id: productId, stock: { $gte: quantity } },
-          { $inc: { stock: -quantity } },
-          { new: true }
-        )
-          .select("_id")
-          .exec();
-
-        if (!updatedProduct) {
-          const product = productsById.get(productId);
-          throw new ProductUnavailableError(
-            product
-              ? `${product.name} is out of stock. Please review your cart.`
-              : "A product in your cart is no longer available."
-          );
-        }
-
-        adjustments.push({ productId, quantity });
+    return NextResponse.json(
+      {
+        message: result.idempotent
+          ? "Order already placed."
+          : "Order placed successfully",
+        ...result,
+      },
+      {
+        status: result.idempotent ? 200 : 201,
+        headers: { "Cache-Control": "private, no-store" },
       }
-
-      const order = await Order.create({
-        customer,
-        items: orderItems,
-        subtotal,
-        total,
-        shippingMethod,
-        shippingPrice,
-        paymentMethod: "Cash on delivery",
-        orderStatus: "pending",
-        ...(session?.user.role === "customer" ? { userId: session.user.id } : {}),
-      });
-
-      return NextResponse.json(
-        {
-          message: "Order placed successfully",
-          orderId: String(order._id),
-          subtotal,
-          shippingPrice,
-          total,
-        },
-        { status: 201 }
-      );
-    } catch (error) {
-      const rollbackFailed = await rollbackStock(adjustments);
-      if (rollbackFailed) {
-        console.error("Order failed and one or more stock updates could not be rolled back.");
-        return NextResponse.json(
-          { message: "Unable to place your order. Please contact support." },
-          { status: 500 }
-        );
-      }
-
-      if (error instanceof ProductUnavailableError) {
-        return NextResponse.json({ message: error.message }, { status: 409 });
-      }
-      throw error;
-    }
+    );
   } catch (error) {
     if (error instanceof OriginValidationError) {
       return NextResponse.json(
@@ -328,13 +198,14 @@ export async function POST(request: Request) {
         { status: 403 }
       );
     }
-
-    if (error instanceof ProductUnavailableError) {
-      return NextResponse.json({ message: error.message }, { status: 409 });
+    if (error instanceof CheckoutError) {
+      return NextResponse.json(
+        { message: error.message },
+        { status: error.status }
+      );
     }
 
     console.error("POST /api/orders error:", error);
-
     return NextResponse.json(
       { message: "Failed to place order" },
       { status: 500 }

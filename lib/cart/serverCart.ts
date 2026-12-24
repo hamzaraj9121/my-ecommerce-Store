@@ -201,14 +201,20 @@ export function validateSelectedVariants(
   size: string,
   color: string
 ): void {
+  const sizes = Array.isArray(product.sizes) ? product.sizes : [];
+  const colors = Array.isArray(product.colors) ? product.colors : [];
+  const normalizedSize =
+    sizes.length === 0 && size === "Free Size" ? "" : size;
+  const normalizedColor =
+    colors.length === 0 && color === "Default" ? "" : color;
   const sizeIsValid =
-    product.sizes.length === 0
-      ? size === ""
-      : product.sizes.includes(size);
+    sizes.length === 0
+      ? normalizedSize === ""
+      : sizes.includes(size);
   const colorIsValid =
-    product.colors.length === 0
-      ? color === ""
-      : product.colors.includes(color);
+    colors.length === 0
+      ? normalizedColor === ""
+      : colors.includes(color);
 
   if (!sizeIsValid || !colorIsValid) {
     throw new CartError(

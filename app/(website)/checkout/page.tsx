@@ -1,10 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { clearCart } from "@/store/slices/cartslice";
+import { hydrateCart } from "@/store/slices/cartslice";
 import type { AppDispatch, RootState } from "@/store/store";
 import {
   STANDARD_SHIPPING_METHOD,
@@ -54,6 +53,7 @@ export default function CheckoutPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [orderId, setOrderId] = useState("");
+  const idempotencyKeyRef = useRef<string | null>(null);
 
   const updateCustomer = (field: keyof CustomerInformation, value: string) => {
     setCustomer((current) => ({ ...current, [field]: value }));
@@ -75,23 +75,24 @@ export default function CheckoutPage() {
 
     setIsSubmitting(true);
     try {
+      if (!idempotencyKeyRef.current) {
+        idempotencyKeyRef.current = globalThis.crypto.randomUUID();
+      }
       const response = await fetch("/api/orders", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKeyRef.current,
+        },
         body: JSON.stringify({
           customer,
-          items: items.map(({ productId, quantity, size, color }) => ({
-            productId,
-            quantity,
-            size,
-            color,
-          })),
           shippingMethod: STANDARD_SHIPPING_METHOD,
         }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || "Unable to place your order.");
-      dispatch(clearCart());
+      dispatch(hydrateCart([]));
       setOrderId(String(result.orderId));
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Unable to place your order.");
