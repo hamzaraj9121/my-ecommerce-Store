@@ -12,6 +12,11 @@ const MAX_OFFSET = 100_000;
 export const CUSTOMER_ORDER_FIELDS =
     "_id createdAt orderStatus status items.productId items.name items.slug items.image items.price items.quantity items.size items.color subtotal total shippingMethod shippingPrice paymentMethod";
 
+export const CUSTOMER_ORDER_DETAIL_FIELDS =
+    `${CUSTOMER_ORDER_FIELDS} deliveredAt customer.fullName customer.phoneNumber customer.email customer.address customer.city customer.postalCode customer.orderNote`;
+
+export const RETURN_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
 export function customerJson(body: unknown, status = 200): NextResponse {
     return NextResponse.json(body, {
         status,
@@ -39,6 +44,7 @@ interface CustomerOrderItem {
 interface CustomerOrderRecord {
     _id: { toString(): string } | string;
     createdAt?: Date | string;
+    deliveredAt?: Date | string | null;
     orderStatus?: string;
     status?: string;
     items?: CustomerOrderItem[];
@@ -47,6 +53,15 @@ interface CustomerOrderRecord {
     shippingMethod?: string;
     shippingPrice?: number;
     paymentMethod?: string;
+    customer?: {
+        fullName?: string;
+        phoneNumber?: string;
+        email?: string;
+        address?: string;
+        city?: string;
+        postalCode?: string;
+        orderNote?: string;
+    };
 }
 
 export function parseOrderPagination(searchParams: URLSearchParams): OrderPagination | null {
@@ -95,6 +110,7 @@ export function serializeCustomerOrder(order: CustomerOrderRecord) {
     return {
         id: String(order._id),
         createdAt: order.createdAt ?? null,
+        deliveredAt: order.deliveredAt ?? null,
         orderStatus: order.orderStatus || order.status || "pending",
         items: (order.items ?? []).map((item) => ({
             productId: item.productId,
@@ -111,6 +127,38 @@ export function serializeCustomerOrder(order: CustomerOrderRecord) {
         shippingMethod: order.shippingMethod ?? "",
         shippingPrice,
         paymentMethod: order.paymentMethod ?? "",
+    };
+}
+
+export function serializeCustomerOrderDetail(order: CustomerOrderRecord) {
+    const deliveredAtMs = order.deliveredAt
+        ? new Date(order.deliveredAt).getTime()
+        : null;
+    const now = Date.now();
+    const returnWindowEndsAt =
+        deliveredAtMs !== null && Number.isFinite(deliveredAtMs)
+            ? new Date(deliveredAtMs + RETURN_WINDOW_MS).toISOString()
+            : null;
+    const returnEligible =
+        (order.orderStatus || order.status || "pending") === "delivered" &&
+        deliveredAtMs !== null &&
+        Number.isFinite(deliveredAtMs) &&
+        deliveredAtMs <= now &&
+        now <= deliveredAtMs + RETURN_WINDOW_MS;
+
+    return {
+        ...serializeCustomerOrder(order),
+        returnEligible,
+        returnWindowEndsAt,
+        customer: {
+            fullName: order.customer?.fullName ?? "",
+            phoneNumber: order.customer?.phoneNumber ?? "",
+            email: order.customer?.email ?? "",
+            address: order.customer?.address ?? "",
+            city: order.customer?.city ?? "",
+            postalCode: order.customer?.postalCode ?? "",
+            orderNote: order.customer?.orderNote ?? "",
+        },
     };
 }
 

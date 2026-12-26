@@ -67,6 +67,10 @@ const orderSchema = new Schema(
       enum: ORDER_STATUSES,
       default: "pending",
     },
+    deliveredAt: {
+      type: Date,
+      default: null,
+    },
   },
   { timestamps: true }
 );
