@@ -30,6 +30,7 @@ interface ReturnRequestRecord {
   _id: { toString(): string } | string;
   type: ReturnRequestType;
   status: ReturnRequestStatus;
+  receivedAt?: Date | string | null;
   createdAt?: Date | string;
 }
 
@@ -37,7 +38,10 @@ function serializeRequest(request: ReturnRequestRecord) {
   return {
     id: String(request._id),
     type: request.type,
-    status: request.status,
+    status:
+      request.status === "approved" && request.receivedAt
+        ? "received"
+        : request.status,
     createdAt: request.createdAt ?? null,
   };
 }

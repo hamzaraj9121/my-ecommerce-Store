@@ -33,7 +33,7 @@ export async function GET(
                 orderId: id,
                 userId: session.user.id,
             })
-                .select("_id type status createdAt adminNote")
+                  .select("_id type status createdAt adminNote receivedAt")
                 .lean()
                 .exec(),
         ]);
@@ -49,7 +49,11 @@ export async function GET(
                     ? {
                           id: String(returnRequest._id),
                           type: returnRequest.type,
-                          status: returnRequest.status,
+                          status:
+                              returnRequest.status === "approved" &&
+                              returnRequest.receivedAt
+                                  ? "received"
+                                  : returnRequest.status,
                           createdAt: returnRequest.createdAt ?? null,
                           adminNote: returnRequest.adminNote ?? "",
                       }

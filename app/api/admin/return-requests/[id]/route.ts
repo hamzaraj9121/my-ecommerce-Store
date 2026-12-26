@@ -2,10 +2,15 @@ import mongoose from "mongoose";
 import { connectDB } from "@/lib/mongoDB";
 import { requireAdmin } from "@/lib/auth/authorization";
 import { getAdminRequestErrorResponse } from "@/lib/auth/apiResponses";
-import { validateRequestOrigin } from "@/lib/auth/origin";
+import {
+  validateRequestOrigin,
+  validateRequestOriginForRead,
+} from "@/lib/auth/origin";
 import Order from "@/models/order";
 import Product from "@/models/product";
-import ReturnRequest from "@/models/returnRequest";
+import ReturnRequest, {
+  type ReturnRequestStatus,
+} from "@/models/returnRequest";
 import {
   validateAdminReturnAction,
   type AdminReturnRequestAction,
@@ -112,7 +117,7 @@ function validateResellableItems(
 }
 
 function getStatusHistoryEntry(
-  status: "pending" | "approved" | "rejected" | "completed",
+  status: ReturnRequestStatus,
   note: string
 ) {
   return {
@@ -200,7 +205,7 @@ async function approveRequest(
         }
       }
 
-      const note = data.note || "Exchange request approved";
+      const note = data.note;
       const updated = await ReturnRequest.findOneAndUpdate(
         {
           _id: id,
@@ -244,7 +249,6 @@ async function approveRequest(
 
 async function rejectRequest(
   id: string,
-  requestRecord: AdminReturnRequestRecord,
   data: AdminReturnRequestAction
 ) {
   const dbSession = await mongoose.startSession();
@@ -252,48 +256,13 @@ async function rejectRequest(
 
   try {
     await dbSession.withTransaction(async () => {
-      if (
-        requestRecord.status === "approved" &&
-        requestRecord.type === "exchange" &&
-        requestRecord.exchangeStockReserved &&
-        !requestRecord.exchangeStockReleased
-      ) {
-        const quantities = aggregateQuantities(requestRecord.items);
-        for (const [productId, quantity] of quantities) {
-          const updated = await Product.findOneAndUpdate(
-            { _id: productId },
-            { $inc: { stock: quantity } },
-            { session: dbSession, returnDocument: "after" }
-          )
-            .select("_id")
-            .lean()
-            .exec();
-          if (!updated) {
-            throw new Error("Exchange stock could not be released.");
-          }
-        }
-      }
-
-      const filter: Record<string, unknown> = {
-        _id: id,
-        status: requestRecord.status,
-      };
-      if (requestRecord.status === "approved") {
-        filter.exchangeStockReleased = { $ne: true };
-      }
-
       const updated = await ReturnRequest.findOneAndUpdate(
-        filter,
+        { _id: id, status: "pending" },
         {
           $set: {
             status: "rejected",
             rejectedAt: new Date(),
             adminNote: data.note,
-            ...(requestRecord.status === "approved" &&
-            requestRecord.type === "exchange" &&
-            requestRecord.exchangeStockReserved
-              ? { exchangeStockReleased: true }
-              : {}),
           },
           $push: {
             statusHistory: getStatusHistoryEntry("rejected", data.note),
@@ -328,12 +297,16 @@ async function receiveRequest(
   requestRecord: AdminReturnRequestRecord,
   data: AdminReturnRequestAction
 ) {
-  const decisionError = validateResellableItems(
-    requestRecord.items,
-    data.resellableItems
-  );
-  if (decisionError) {
-    throw new TypeError(decisionError);
+  if (requestRecord.type === "return") {
+    const decisionError = validateResellableItems(
+      requestRecord.items,
+      data.resellableItems
+    );
+    if (decisionError) {
+      throw new TypeError(decisionError);
+    }
+  } else if (data.resellableItems.length > 0) {
+    throw new TypeError("Resellable decisions are only valid for returns.");
   }
 
   const decisionByKey = new Map(
@@ -342,13 +315,16 @@ async function receiveRequest(
       decision.resellable,
     ])
   );
-  const items = requestRecord.items.map((item) => ({
-    ...item,
-    resellable: decisionByKey.get(getItemKey(item)) ?? false,
-  }));
+  const items =
+    requestRecord.type === "return"
+      ? requestRecord.items.map((item) => ({
+          ...item,
+          resellable: decisionByKey.get(getItemKey(item)) ?? false,
+        }))
+      : requestRecord.items;
   const restockQuantities = new Map<string, number>();
   for (const item of items) {
-    if (item.resellable) {
+    if (requestRecord.type === "return" && item.resellable) {
       restockQuantities.set(
         item.productId,
         (restockQuantities.get(item.productId) ?? 0) + item.quantity
@@ -369,6 +345,7 @@ async function receiveRequest(
         },
         {
           $set: {
+            status: "received",
             items,
             receivedAt: new Date(),
             restockApplied: true,
@@ -376,7 +353,7 @@ async function receiveRequest(
           },
           $push: {
             statusHistory: getStatusHistoryEntry(
-              "approved",
+              "received",
               data.note || "Items received"
             ),
           },
@@ -431,20 +408,31 @@ async function completeRequest(
 
   const dbSession = await mongoose.startSession();
   let updatedRequest: AdminReturnRequestRecord | null = null;
+  const completedAt = new Date();
+  const receivedStateFilter =
+    requestRecord.status === "received"
+      ? { status: "received" }
+      : { status: "approved", receivedAt: { $ne: null } };
   try {
     await dbSession.withTransaction(async () => {
       const updated = await ReturnRequest.findOneAndUpdate(
         {
           _id: id,
-          status: "approved",
+          ...receivedStateFilter,
           receivedAt: { $ne: null },
           restockApplied: true,
         },
         {
           $set: {
             status: "completed",
-            completedAt: new Date(),
+            completedAt,
             outcome: data.outcome,
+            refundMethod:
+              expectedOutcome === "refunded" ? data.refundMethod : "",
+            refundedAt:
+              expectedOutcome === "refunded"
+                ? new Date(`${data.refundDate}T00:00:00.000Z`)
+                : null,
             adminNote: data.note || `${expectedOutcome} recorded`,
           },
           $push: {
@@ -484,6 +472,7 @@ export async function GET(
 ) {
   try {
     await requireAdmin(request);
+    validateRequestOriginForRead(request);
     const { id } = await params;
     if (!/^[a-f\d]{24}$/i.test(id)) {
       return adminJson({ message: "Invalid return request ID." }, 400);
@@ -555,10 +544,14 @@ export async function PATCH(
     }
     const record = requestRecord as unknown as AdminReturnRequestRecord;
     const data = validation.data;
+    const currentStatus =
+      record.status === "approved" && record.receivedAt
+        ? "received"
+        : record.status;
 
     if (
       data.action === "approve" &&
-      record.status !== "pending"
+      currentStatus !== "pending"
     ) {
       return adminJson(
         { message: "Only pending requests can be approved." },
@@ -567,8 +560,7 @@ export async function PATCH(
     }
     if (
       data.action === "reject" &&
-      record.status !== "pending" &&
-      record.status !== "approved"
+      currentStatus !== "pending"
     ) {
       return adminJson(
         { message: "This request cannot be rejected." },
@@ -577,7 +569,7 @@ export async function PATCH(
     }
     if (
       data.action === "receive" &&
-      (record.status !== "approved" ||
+      (currentStatus !== "approved" ||
         Boolean(record.receivedAt) ||
         record.restockApplied)
     ) {
@@ -588,7 +580,7 @@ export async function PATCH(
     }
     if (
       data.action === "complete" &&
-      (record.status !== "approved" ||
+      (currentStatus !== "received" ||
         !record.receivedAt ||
         !record.restockApplied)
     ) {
@@ -602,7 +594,7 @@ export async function PATCH(
     if (data.action === "approve") {
       updated = await approveRequest(id, record, data);
     } else if (data.action === "reject") {
-      updated = await rejectRequest(id, record, data);
+      updated = await rejectRequest(id, data);
     } else if (data.action === "receive") {
       updated = await receiveRequest(id, record, data);
     } else {

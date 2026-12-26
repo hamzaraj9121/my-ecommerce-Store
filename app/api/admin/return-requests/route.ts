@@ -1,6 +1,7 @@
 import { connectDB } from "@/lib/mongoDB";
 import { requireAdmin } from "@/lib/auth/authorization";
 import { getAdminRequestErrorResponse } from "@/lib/auth/apiResponses";
+import { validateRequestOriginForRead } from "@/lib/auth/origin";
 import {
   isReturnRequestStatus,
   isReturnRequestType,
@@ -58,6 +59,7 @@ function parsePagination(searchParams: URLSearchParams) {
 export async function GET(request: Request) {
   try {
     await requireAdmin(request);
+    validateRequestOriginForRead(request);
     const pagination = parsePagination(
       new URL(request.url).searchParams
     );
@@ -69,8 +71,16 @@ export async function GET(request: Request) {
     }
 
     await connectDB();
-    const filter: Record<string, string> = {};
-    if (pagination.status) {
+    const filter: Record<string, unknown> = {};
+    if (pagination.status === "received") {
+      filter.$or = [
+        { status: "received" },
+        { status: "approved", receivedAt: { $ne: null } },
+      ];
+    } else if (pagination.status === "approved") {
+      filter.status = "approved";
+      filter.receivedAt = null;
+    } else if (pagination.status) {
       filter.status = pagination.status;
     }
     if (pagination.type) {

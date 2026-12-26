@@ -8,6 +8,7 @@ type ReturnRequestStatus =
   | "pending"
   | "approved"
   | "rejected"
+  | "received"
   | "completed";
 
 interface ReturnRequestSummary {
@@ -32,6 +33,7 @@ const statusClasses: Record<ReturnRequestStatus, string> = {
   pending: "bg-amber-50 text-amber-700",
   approved: "bg-sky-50 text-sky-700",
   rejected: "bg-rose-50 text-rose-700",
+  received: "bg-violet-50 text-violet-700",
   completed: "bg-emerald-50 text-emerald-700",
 };
 
@@ -138,6 +140,7 @@ export default function AdminReturnRequestsPage() {
                 <option value="pending">Pending</option>
                 <option value="approved">Approved</option>
                 <option value="rejected">Rejected</option>
+                <option value="received">Received</option>
                 <option value="completed">Completed</option>
               </select>
             </label>

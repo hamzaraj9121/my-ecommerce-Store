@@ -7,6 +7,7 @@ type ReturnRequestStatus =
   | "pending"
   | "approved"
   | "rejected"
+  | "received"
   | "completed";
 
 interface ReturnRequestItem {
@@ -37,6 +38,8 @@ interface ReturnRequestDetail {
   exchangeStockReserved: boolean;
   exchangeStockReleased: boolean;
   outcome: "refunded" | "exchanged" | null;
+  refundMethod: string;
+  refundedAt: string | null;
   adminNote: string;
   createdAt: string | null;
 }
@@ -109,6 +112,8 @@ export default function AdminReturnRequestDetail({
   const [updating, setUpdating] = useState(false);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
+  const [refundMethod, setRefundMethod] = useState("");
+  const [refundDate, setRefundDate] = useState("");
   const [resellable, setResellable] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -168,8 +173,10 @@ export default function AdminReturnRequestDetail({
           action,
           note,
           outcome,
+          refundMethod: action === "complete" ? refundMethod : "",
+          refundDate: action === "complete" ? refundDate : "",
           resellableItems:
-            action === "receive"
+            action === "receive" && detail.request.type === "return"
               ? detail.request.items.map((item) => ({
                   productId: item.productId,
                   size: item.size,
@@ -190,6 +197,8 @@ export default function AdminReturnRequestDetail({
         current ? { ...current, request: data.request } : current
       );
       setNote("");
+      setRefundMethod("");
+      setRefundDate("");
     } catch (updateError) {
       setError(
         updateError instanceof Error
@@ -230,14 +239,20 @@ export default function AdminReturnRequestDetail({
   }
 
   const { request, order } = detail;
+  const statusClasses: Record<ReturnRequestStatus, string> = {
+    pending: "bg-amber-50 text-amber-700",
+    approved: "bg-sky-50 text-sky-700",
+    rejected: "bg-rose-50 text-rose-700",
+    received: "bg-violet-50 text-violet-700",
+    completed: "bg-emerald-50 text-emerald-700",
+  };
   const orderItemsByKey = new Map(
     order.items.map((item) => [itemKey(item), item])
   );
   const canReceive =
     request.status === "approved" && !request.receivedAt;
   const canComplete =
-    request.status === "approved" &&
-    Boolean(request.receivedAt) &&
+    request.status === "received" &&
     request.restockApplied;
 
   return (
@@ -258,7 +273,7 @@ export default function AdminReturnRequestDetail({
               #{request.id.slice(-8).toUpperCase()}
             </h1>
           </div>
-          <span className="inline-flex self-start rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold capitalize">
+          <span className={`inline-flex self-start rounded-full px-3 py-1 text-sm font-semibold capitalize ${statusClasses[request.status]}`}>
             {request.status}
           </span>
         </header>
@@ -293,7 +308,7 @@ export default function AdminReturnRequestDetail({
                           {item.reason}
                         </p>
                       </div>
-                      {canReceive ? (
+                      {canReceive && request.type === "return" ? (
                         <label className="mt-4 inline-flex items-center gap-2 text-sm text-slate-600">
                           <input
                             type="checkbox"
@@ -397,7 +412,7 @@ export default function AdminReturnRequestDetail({
               <h2 className="text-lg font-semibold">Admin action</h2>
               <label className="mt-4 block">
                 <span className="mb-2 block text-sm font-medium text-slate-600">
-                  Admin note
+                  Admin note (required to approve or reject)
                 </span>
                 <textarea
                   value={note}
@@ -414,7 +429,7 @@ export default function AdminReturnRequestDetail({
                   <>
                     <button
                       type="button"
-                      disabled={updating}
+                      disabled={updating || !note.trim()}
                       onClick={() => void updateRequest("approve")}
                       className="w-full bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
                     >
@@ -441,39 +456,76 @@ export default function AdminReturnRequestDetail({
                     >
                       Mark received
                     </button>
-                    <button
-                      type="button"
-                      disabled={updating || !note.trim()}
-                      onClick={() => void updateRequest("reject")}
-                      className="w-full border border-rose-300 px-4 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
-                    >
-                      Reject / cancel exchange
-                    </button>
                   </>
                 ) : null}
 
                 {canComplete ? (
-                  <button
-                    type="button"
-                    disabled={updating}
-                    onClick={() =>
-                      void updateRequest(
-                        "complete",
-                        request.type === "return"
-                          ? "refunded"
-                          : "exchanged"
-                      )
-                    }
-                    className="w-full bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-                  >
-                    Mark {request.type === "return" ? "refunded" : "exchanged"}
-                  </button>
+                  <>
+                    {request.type === "return" ? (
+                      <>
+                        <label className="block">
+                          <span className="mb-2 block text-sm font-medium text-slate-600">
+                            Manual refund method
+                          </span>
+                          <input
+                            value={refundMethod}
+                            onChange={(event) =>
+                              setRefundMethod(event.target.value)
+                            }
+                            maxLength={100}
+                            className="w-full border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-600"
+                            placeholder="e.g. bank transfer"
+                          />
+                        </label>
+                        <label className="block">
+                          <span className="mb-2 block text-sm font-medium text-slate-600">
+                            Refund date
+                          </span>
+                          <input
+                            type="date"
+                            value={refundDate}
+                            onChange={(event) =>
+                              setRefundDate(event.target.value)
+                            }
+                            className="w-full border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-600"
+                          />
+                        </label>
+                      </>
+                    ) : null}
+                    <button
+                      type="button"
+                      disabled={
+                        updating ||
+                        (request.type === "return" &&
+                          (!refundMethod.trim() || !refundDate))
+                      }
+                      onClick={() =>
+                        void updateRequest(
+                          "complete",
+                          request.type === "return"
+                            ? "refunded"
+                            : "exchanged"
+                        )
+                      }
+                      className="w-full bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                    >
+                      Mark {request.type === "return" ? "refunded" : "exchanged"}
+                    </button>
+                  </>
                 ) : null}
 
                 {request.status === "completed" ? (
-                  <p className="text-sm text-slate-600">
-                    Completed as {request.outcome ?? "—"}.
-                  </p>
+                  <div className="text-sm text-slate-600">
+                    <p>Completed as {request.outcome ?? "—"}.</p>
+                    {request.outcome === "refunded" ? (
+                      <p className="mt-2">
+                        Refund: {request.refundMethod || "—"}
+                        {request.refundedAt
+                          ? ` · ${new Date(request.refundedAt).toISOString().slice(0, 10)}`
+                          : ""}
+                      </p>
+                    ) : null}
+                  </div>
                 ) : null}
               </div>
             </section>

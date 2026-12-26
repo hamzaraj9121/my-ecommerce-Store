@@ -12,6 +12,7 @@ export const RETURN_REQUEST_STATUSES = [
   "pending",
   "approved",
   "rejected",
+  "received",
   "completed",
 ] as const;
 
@@ -104,6 +105,8 @@ const returnRequestSchema = new Schema(
       enum: ["refunded", "exchanged"],
       default: null,
     },
+    refundMethod: { type: String, default: "", trim: true },
+    refundedAt: { type: Date, default: null },
     adminNote: { type: String, default: "", trim: true },
     exchangeStockReserved: { type: Boolean, default: false },
     exchangeStockReleased: { type: Boolean, default: false },

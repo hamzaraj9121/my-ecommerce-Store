@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
+import type {
+  ReturnRequestStatus,
+  ReturnRequestType,
+} from "@/models/returnRequest";
 
 export interface AdminReturnRequestRecord {
   _id: { toString(): string } | string;
   orderId: { toString(): string } | string;
   userId: { toString(): string } | string;
-  type: "return" | "exchange";
-  status: "pending" | "approved" | "rejected" | "completed";
+  type: ReturnRequestType;
+  status: ReturnRequestStatus;
   items: Array<{
     productId: string;
     size: string;
@@ -18,7 +22,7 @@ export interface AdminReturnRequestRecord {
   requestedColor?: string;
   description?: string;
   statusHistory?: Array<{
-    status: "pending" | "approved" | "rejected" | "completed";
+    status: ReturnRequestStatus;
     createdAt: Date | string;
     note?: string;
   }>;
@@ -27,6 +31,8 @@ export interface AdminReturnRequestRecord {
   receivedAt?: Date | string | null;
   completedAt?: Date | string | null;
   outcome?: "refunded" | "exchanged" | null;
+  refundMethod?: string;
+  refundedAt?: Date | string | null;
   adminNote?: string;
   exchangeStockReserved?: boolean;
   exchangeStockReleased?: boolean;
@@ -50,7 +56,10 @@ export function serializeAdminReturnRequest(
     orderId: String(request.orderId),
     userId: String(request.userId),
     type: request.type,
-    status: request.status,
+    status:
+      request.status === "approved" && request.receivedAt
+        ? "received"
+        : request.status,
     items: request.items,
     requestedSize: request.requestedSize ?? "",
     requestedColor: request.requestedColor ?? "",
@@ -65,6 +74,8 @@ export function serializeAdminReturnRequest(
     receivedAt: request.receivedAt ?? null,
     completedAt: request.completedAt ?? null,
     outcome: request.outcome ?? null,
+    refundMethod: request.refundMethod ?? "",
+    refundedAt: request.refundedAt ?? null,
     adminNote: request.adminNote ?? "",
     exchangeStockReserved: request.exchangeStockReserved ?? false,
     exchangeStockReleased: request.exchangeStockReleased ?? false,

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
     AuthenticationError,
@@ -49,8 +50,16 @@ export default async function ProtectedAdminLayout({
 
     return (
         <>
-            <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
-                <span className="text-sm font-semibold text-slate-700">Admin workspace</span>
+            <header className="flex flex-col gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <div className="flex flex-wrap items-center gap-5">
+                    <span className="text-sm font-semibold text-slate-700">Admin workspace</span>
+                    <nav aria-label="Admin menu" className="flex flex-wrap gap-4 text-sm">
+                        <Link className="text-slate-600 hover:text-indigo-600" href="/admin/dashboard">Dashboard</Link>
+                        <Link className="text-slate-600 hover:text-indigo-600" href="/admin/orders">Orders</Link>
+                        <Link className="text-slate-600 hover:text-indigo-600" href="/admin/products">Products</Link>
+                        <Link className="font-semibold text-indigo-600" href="/admin/returns">Returns</Link>
+                    </nav>
+                </div>
                 <AdminLogoutButton />
             </header>
             {children}

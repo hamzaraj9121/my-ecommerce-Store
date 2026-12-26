@@ -15,6 +15,8 @@ export interface AdminReturnRequestAction {
   action: ReturnRequestAction;
   note: string;
   outcome: "refunded" | "exchanged" | "";
+  refundMethod: string;
+  refundDate: string;
   resellableItems: Array<{
     productId: string;
     size: string;
@@ -52,7 +54,14 @@ function parseNote(value: unknown): string | null {
 export function validateAdminReturnAction(value: unknown): ActionValidation {
   if (
     !isRecord(value) ||
-    !hasOnlyKeys(value, ["action", "note", "outcome", "resellableItems"])
+    !hasOnlyKeys(value, [
+      "action",
+      "note",
+      "outcome",
+      "refundMethod",
+      "refundDate",
+      "resellableItems",
+    ])
   ) {
     return { data: null, message: "Invalid status update." };
   }
@@ -71,14 +80,16 @@ export function validateAdminReturnAction(value: unknown): ActionValidation {
   if (note === null) {
     return { data: null, message: "The admin note is invalid." };
   }
-  if (action === "reject" && !note) {
+  if ((action === "approve" || action === "reject") && !note) {
     return {
       data: null,
-      message: "A rejection note is required.",
+      message: "An admin note is required for approval or rejection.",
     };
   }
 
   let outcome: AdminReturnRequestAction["outcome"] = "";
+  let refundMethod = "";
+  let refundDate = "";
   if (action === "complete") {
     if (value.outcome !== "refunded" && value.outcome !== "exchanged") {
       return {
@@ -87,14 +98,64 @@ export function validateAdminReturnAction(value: unknown): ActionValidation {
       };
     }
     outcome = value.outcome;
+    if (
+      value.refundMethod !== undefined &&
+      (typeof value.refundMethod !== "string" ||
+        value.refundMethod.trim().length > 100)
+    ) {
+      return { data: null, message: "The refund method is invalid." };
+    }
+    refundMethod =
+      typeof value.refundMethod === "string"
+        ? value.refundMethod.trim()
+        : "";
+    if (
+      value.refundDate !== undefined &&
+      (typeof value.refundDate !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(value.refundDate) ||
+        Number.isNaN(
+          new Date(`${value.refundDate}T00:00:00.000Z`).getTime()
+        ) ||
+        new Date(`${value.refundDate}T00:00:00.000Z`)
+          .toISOString()
+          .slice(0, 10) !== value.refundDate)
+    ) {
+      return { data: null, message: "The refund date is invalid." };
+    }
+    refundDate =
+      typeof value.refundDate === "string" ? value.refundDate : "";
+    if (outcome === "refunded" && !refundMethod) {
+      return {
+        data: null,
+        message: "A refund method is required to complete a return.",
+      };
+    }
+    if (outcome === "refunded" && !refundDate) {
+      return {
+        data: null,
+        message: "A refund date is required to complete a return.",
+      };
+    }
+    if (outcome === "exchanged" && refundMethod) {
+      return {
+        data: null,
+        message: "A refund method is not valid for an exchange.",
+      };
+    }
+    if (outcome === "exchanged" && refundDate) {
+      return {
+        data: null,
+        message: "A refund date is not valid for an exchange.",
+      };
+    }
   }
 
   const resellableItems: AdminReturnRequestAction["resellableItems"] = [];
   if (action === "receive") {
-    if (!Array.isArray(value.resellableItems) || value.resellableItems.length === 0) {
+    if (!Array.isArray(value.resellableItems)) {
       return {
         data: null,
-        message: "Resellable item decisions are required.",
+        message: "Resellable item decisions are invalid.",
       };
     }
     for (const item of value.resellableItems) {
@@ -127,6 +188,8 @@ export function validateAdminReturnAction(value: unknown): ActionValidation {
       action,
       note,
       outcome,
+      refundMethod,
+      refundDate,
       resellableItems,
     },
     message: null,

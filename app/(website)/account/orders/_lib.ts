@@ -27,7 +27,7 @@ export interface CustomerOrder {
   returnRequest: {
     id: string;
     type: "return" | "exchange";
-    status: "pending" | "approved" | "rejected" | "completed";
+    status: "pending" | "approved" | "rejected" | "received" | "completed";
     createdAt: string | null;
     adminNote: string;
   } | null;
@@ -70,7 +70,7 @@ export interface ReturnEligibilityResponse {
   request?: {
     id: string;
     type: "return" | "exchange";
-    status: "pending" | "approved" | "rejected" | "completed";
+    status: "pending" | "approved" | "rejected" | "received" | "completed";
     createdAt: string | null;
     adminNote: string;
   };
@@ -80,7 +80,7 @@ export interface ReturnRequestSubmitResponse {
   request: {
     id: string;
     type: "return" | "exchange";
-    status: "pending" | "approved" | "rejected" | "completed";
+    status: "pending" | "approved" | "rejected" | "received" | "completed";
     createdAt: string | null;
   };
 }
