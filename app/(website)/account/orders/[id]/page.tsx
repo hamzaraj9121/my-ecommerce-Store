@@ -87,7 +87,6 @@ export default async function CustomerOrderDetailPage({
                         fill
                         sizes="80px"
                         unoptimized
-                        loader={({ src }) => src}
                         className="object-cover"
                       />
                     ) : (
