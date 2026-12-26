@@ -103,7 +103,7 @@ export async function PATCH(
     }
     await connectDB();
     const existingOrder = await Order.findById(id)
-      .select("orderStatus status stockRestored")
+      .select("orderStatus status stockRestored deliveredAt")
       .lean();
 
     if (!existingOrder) {
@@ -120,6 +120,10 @@ export async function PATCH(
     }
 
     let order = null as Record<string, unknown> | null;
+    const deliveredAt =
+      orderStatus === "delivered"
+        ? existingOrder.deliveredAt ?? new Date()
+        : existingOrder.deliveredAt ?? null;
     const dbSession = await mongoose.startSession();
 
     try {
@@ -133,6 +137,7 @@ export async function PATCH(
           {
             $set: {
               orderStatus,
+              deliveredAt,
               ...(orderStatus === "cancelled"
                 ? { stockRestored: true }
                 : {}),

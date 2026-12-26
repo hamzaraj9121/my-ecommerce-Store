@@ -1,11 +1,12 @@
 import { connectDB } from "@/lib/mongoDB";
 import { requireCustomer } from "@/lib/auth/authorization";
 import Order from "@/models/order";
+import ReturnRequest from "@/models/returnRequest";
 import {
-    CUSTOMER_ORDER_FIELDS,
+    CUSTOMER_ORDER_DETAIL_FIELDS,
     customerJson,
     getCustomerAuthErrorResponse,
-    serializeCustomerOrder,
+    serializeCustomerOrderDetail,
 } from "../_utils";
 
 export async function GET(
@@ -20,19 +21,45 @@ export async function GET(
         }
 
         await connectDB();
-        const order = await Order.findOne({
-            _id: id,
-            userId: session.user.id,
-        })
-            .select(CUSTOMER_ORDER_FIELDS)
-            .lean()
-            .exec();
+        const [order, returnRequest] = await Promise.all([
+            Order.findOne({
+                _id: id,
+                userId: session.user.id,
+            })
+                .select(CUSTOMER_ORDER_DETAIL_FIELDS)
+                .lean()
+                .exec(),
+            ReturnRequest.findOne({
+                orderId: id,
+                userId: session.user.id,
+            })
+                  .select("_id type status createdAt adminNote receivedAt")
+                .lean()
+                .exec(),
+        ]);
 
         if (!order) {
             return customerJson({ message: "Order not found." }, 404);
         }
 
-        return customerJson({ order: serializeCustomerOrder(order) });
+        return customerJson({
+            order: {
+                ...serializeCustomerOrderDetail(order),
+                returnRequest: returnRequest
+                    ? {
+                          id: String(returnRequest._id),
+                          type: returnRequest.type,
+                          status:
+                              returnRequest.status === "approved" &&
+                              returnRequest.receivedAt
+                                  ? "received"
+                                  : returnRequest.status,
+                          createdAt: returnRequest.createdAt ?? null,
+                          adminNote: returnRequest.adminNote ?? "",
+                      }
+                    : null,
+            },
+        });
     } catch (error) {
         const authResponse = getCustomerAuthErrorResponse(error);
         if (authResponse) {

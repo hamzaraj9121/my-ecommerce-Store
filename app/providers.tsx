@@ -18,6 +18,10 @@ import {
 
 const CART_KEY = "clothix-cart";
 const CART_MIGRATION_ID_KEY = "clothix-cart-migration-id";
+const CART_MIRROR_VERSION_KEY = "clothix-cart-mirror-version";
+const CART_MIRROR_VERSION = "server-v1";
+
+let cartInitialization: Promise<void> | null = null;
 
 function isCartItem(value: unknown): value is CartItem {
   if (typeof value !== "object" || value === null) {
@@ -40,8 +44,23 @@ function isCartItem(value: unknown): value is CartItem {
 
 function readLocalCart(): CartItem[] {
   try {
+    if (localStorage.getItem(CART_MIRROR_VERSION_KEY) === CART_MIRROR_VERSION) {
+      return [];
+    }
+
     const saved = JSON.parse(localStorage.getItem(CART_KEY) ?? "[]");
-    return Array.isArray(saved) ? saved.filter(isCartItem) : [];
+    if (!Array.isArray(saved)) {
+      return [];
+    }
+
+    return saved.filter((value): value is CartItem => {
+      if (!isCartItem(value)) {
+        return false;
+      }
+
+      const item = value as CartItem & Record<string, unknown>;
+      return !("id" in item) && !("available" in item);
+    });
   } catch {
     return [];
   }
@@ -58,15 +77,76 @@ function readMigrationId(): string {
   return migrationId;
 }
 
+function initializeCart(): Promise<void> {
+  if (!cartInitialization) {
+    cartInitialization = (async () => {
+      const legacyItems = readLocalCart();
+      const migrationId =
+        legacyItems.length > 0 ? readMigrationId() : null;
+      const serverCart = await getServerCart();
+      let authoritativeCart = serverCart;
+      const warnings = [...serverCart.warnings];
+
+      if (migrationId) {
+        warnings.length = 0;
+        for (const [index, item] of legacyItems.entries()) {
+          const response = await addServerCartItem(
+            {
+              productId: item.productId,
+              quantity: item.quantity,
+              size: item.size,
+              color: item.color,
+            },
+            `legacy-cart:${migrationId}:${index}`
+          );
+          warnings.push(...response.warnings);
+        }
+
+        authoritativeCart = await getServerCart();
+        warnings.push(...authoritativeCart.warnings);
+      }
+
+      store.dispatch(hydrateCart(authoritativeCart.items));
+      store.dispatch(markServerCartReady());
+      if (warnings.length > 0) {
+        store.dispatch(setCartSyncError(warnings.join(" ")));
+      } else {
+        store.dispatch(clearCartSyncError());
+      }
+    })().catch((error: unknown) => {
+      cartInitialization = null;
+      store.dispatch(
+        setCartSyncError(
+          error instanceof Error
+            ? error.message
+            : "Unable to synchronize your cart."
+        )
+      );
+    });
+  }
+
+  return cartInitialization;
+}
+
 export default function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => {
-    let cancelled = false;
-    const localItems = readLocalCart();
-    store.dispatch(hydrateCart(localItems));
-
+    let previousItems = store.getState().cart.items;
+    let wasReady = false;
     const unsubscribe = store.subscribe(() => {
+      const cart = store.getState().cart;
+      if (!cart.isServerSynced) {
+        previousItems = cart.items;
+        return;
+      }
+      if (wasReady && cart.items === previousItems) {
+        return;
+      }
+
+      previousItems = cart.items;
+      wasReady = true;
       try {
-        localStorage.setItem(CART_KEY, JSON.stringify(store.getState().cart.items));
+        localStorage.setItem(CART_KEY, JSON.stringify(cart.items));
+        localStorage.setItem(CART_MIRROR_VERSION_KEY, CART_MIRROR_VERSION);
       } catch {
         store.dispatch(
           setCartSyncError("Your cart could not be saved in this browser.")
@@ -74,69 +154,9 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       }
     });
 
-    void (async () => {
-      try {
-        const serverCart = await getServerCart();
-        if (cancelled) {
-          return;
-        }
-
-        if (localItems.length > 0) {
-          const warnings: string[] = [];
-          const migrationId = readMigrationId();
-          for (const [index, item] of localItems.entries()) {
-            const response = await addServerCartItem({
-              productId: item.productId,
-              quantity: item.quantity,
-              size: item.size,
-              color: item.color,
-            }, `legacy-cart:${migrationId}:${index}`);
-            warnings.push(...response.warnings);
-          }
-
-          const migratedCart = await getServerCart();
-          if (cancelled) {
-            return;
-          }
-          store.dispatch(hydrateCart(migratedCart.items));
-          store.dispatch(markServerCartReady());
-          localStorage.removeItem(CART_KEY);
-          localStorage.removeItem(CART_MIGRATION_ID_KEY);
-          const allWarnings = [...warnings, ...migratedCart.warnings];
-          if (allWarnings.length > 0) {
-            store.dispatch(setCartSyncError(allWarnings.join(" ")));
-          } else {
-            store.dispatch(clearCartSyncError());
-          }
-          return;
-        }
-
-        if (serverCart.items.length > 0) {
-          store.dispatch(hydrateCart(serverCart.items));
-          store.dispatch(markServerCartReady());
-          if (serverCart.warnings.length > 0) {
-            store.dispatch(setCartSyncError(serverCart.warnings.join(" ")));
-          } else {
-            store.dispatch(clearCartSyncError());
-          }
-          return;
-        }
-
-        store.dispatch(markServerCartReady());
-        store.dispatch(clearCartSyncError());
-      } catch (error) {
-        store.dispatch(
-          setCartSyncError(
-            error instanceof Error
-              ? error.message
-              : "Unable to synchronize your cart."
-          )
-        );
-      }
-    })();
+    void initializeCart();
 
     return () => {
-      cancelled = true;
       unsubscribe();
     };
   }, []);

@@ -9,7 +9,7 @@ import {
     createAuthDiagnosticContext,
     logAuthDiagnostic,
 } from "@/lib/auth/session";
-import AdminLogoutButton from "@/components/admin/AdminLogoutButton";
+import AdminSidebar from "@/components/admin/AdminSidebar";
 
 export default async function ProtectedAdminLayout({
     children,
@@ -48,12 +48,9 @@ export default async function ProtectedAdminLayout({
     }
 
     return (
-        <>
-            <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
-                <span className="text-sm font-semibold text-slate-700">Admin workspace</span>
-                <AdminLogoutButton />
-            </header>
-            {children}
-        </>
+        <div className="min-h-screen bg-[#f5f6f8]">
+            <AdminSidebar />
+            <div className="min-w-0 lg:ml-64">{children}</div>
+        </div>
     );
 }
