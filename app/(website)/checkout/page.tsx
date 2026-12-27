@@ -171,7 +171,7 @@ export default function CheckoutPage() {
                   <div className="p-5"><p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Contact</p><p className="mt-2 text-gray-900">{customer.email}</p><p className="mt-1 text-gray-600">{customer.phoneNumber}</p></div>
                   <div className="p-5"><p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Ship to</p><p className="mt-2 text-gray-900">{customer.address}</p><p className="mt-1 text-gray-600">{customer.city}, {customer.postalCode}</p><button type="button" onClick={() => setStep(1)} className="mt-3 text-sm text-blue-600 underline">Change</button></div>
                 </div>
-                <div className="mt-6 rounded-xl border-2 border-blue-600 bg-white p-5"><div className="flex items-start gap-3"><input checked readOnly type="radio" aria-label="Standard shipping" className="mt-1 accent-blue-600" /><div className="flex flex-1 justify-between gap-4"><div><p className="font-semibold text-gray-900">Standard shipping</p><p className="mt-1 text-sm text-gray-500">3-4 kg delivery service</p></div><p className="font-semibold text-gray-900">Rs. {shippingPrice.toLocaleString()}</p></div></div></div>
+                <div className="mt-6 rounded-xl border-2 border-blue-600 bg-white p-5"><div className="flex items-start gap-3"><input checked readOnly type="radio" aria-label={STANDARD_SHIPPING_METHOD} className="mt-1 accent-blue-600" /><div className="flex flex-1 justify-between gap-4"><div><p className="font-semibold text-gray-900">{STANDARD_SHIPPING_METHOD}</p></div><p className="font-semibold text-gray-900">Rs. {shippingPrice.toLocaleString()}</p></div></div></div>
                 <div className="mt-8 flex items-center justify-between"><button type="button" onClick={() => setStep(1)} className="text-sm text-blue-600 underline">Return to information</button><button type="button" onClick={() => setStep(3)} className="rounded-lg bg-blue-600 px-7 py-3.5 text-sm font-semibold text-white hover:bg-blue-700">Continue to payment</button></div>
               </section>
             ) : null}
@@ -195,6 +195,12 @@ export default function CheckoutPage() {
             </div>
             <div className="mt-5 space-y-3 border-t border-gray-200 pt-5 text-sm text-gray-700"><div className="flex justify-between"><span>Subtotal</span><span>Rs. {subtotal.toLocaleString()}</span></div><div className="flex justify-between"><span>Shipping</span><span>Rs. {shippingPrice.toLocaleString()}</span></div></div>
             <div className="mt-5 flex justify-between border-t border-gray-200 pt-5 text-lg font-semibold text-gray-900"><span>Total</span><span>Rs. {total.toLocaleString()}</span></div>
+            <Link
+              href="/return-policy"
+              className="mt-5 inline-flex text-sm text-gray-600 underline underline-offset-4 transition hover:text-gray-900"
+            >
+              Read our return and exchange policy
+            </Link>
           </aside>
         </div>
       </div>

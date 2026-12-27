@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
@@ -172,6 +173,17 @@ export default function CustomerAuthForm() {
             </span>
           ) : null}
         </label>
+
+        {mode === "login" ? (
+          <div className="-mt-2 text-right">
+            <Link
+              href="/forgot-password"
+              className="text-sm font-medium text-gray-600 underline underline-offset-4 transition hover:text-gray-900"
+            >
+              Forgot password?
+            </Link>
+          </div>
+        ) : null}
 
         {error ? (
           <p role="alert" className="rounded-lg bg-red-50 px-3.5 py-3 text-sm text-red-700">

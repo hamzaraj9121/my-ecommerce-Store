@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function Footer() {
     return (
         <footer className="bg-black px-8 py-10 text-white">
@@ -10,18 +12,14 @@ export default function Footer() {
 
             <div className="grid gap-10 sm:grid-cols-2">
               <div className="space-y-4 text-sm sm:text-base text-white/90">
-                <p>Shopping Guide</p>
-                <p>Log In/Sign Up</p>
-                <p>Exchange & Returns</p>
-                <p>Shipping & Deliveries</p>
-                <p>How To Buy</p>
-                <p>Payment</p>
+                <Link className="block transition hover:text-white" href="/return-policy">Exchange & Returns</Link>
+                <Link className="block transition hover:text-white" href="/store-policy">Shipping, Payment & Cancellations</Link>
               </div>
 
               <div className="space-y-4 text-sm sm:text-base text-white/90">
                 <p>About Us</p>
                 <p>Retail Stores</p>
-                <p>Contact Us</p>
+                <Link className="block transition hover:text-white" href="/store-policy#contact">Contact Us</Link>
               </div>
             </div>
 
