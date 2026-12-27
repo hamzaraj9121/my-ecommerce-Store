@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useDispatch } from "react-redux";
 import { addToCart, openCart } from "@/store/slices/cartslice";
 import type { AppDispatch } from "@/store/store";
@@ -413,6 +414,12 @@ export default function ProductGallery({
                 ? "Add to Cart"
                 : "Out of Stock"}
             </button>
+            <Link
+              href="/return-policy"
+              className="mt-5 inline-flex text-sm text-gray-600 underline underline-offset-4 transition hover:text-black"
+            >
+              Read our return and exchange policy
+            </Link>
           </div>
         </div>
       </div>

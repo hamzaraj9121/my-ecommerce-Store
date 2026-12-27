@@ -3,6 +3,9 @@ import {
     AuthenticationError,
     AuthorizationError,
 } from "@/lib/auth/authorization";
+import { RETURN_WINDOW_MS } from "@/lib/store/policies";
+
+export { RETURN_WINDOW_MS };
 
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 20;
@@ -14,8 +17,6 @@ export const CUSTOMER_ORDER_FIELDS =
 
 export const CUSTOMER_ORDER_DETAIL_FIELDS =
     `${CUSTOMER_ORDER_FIELDS} deliveredAt customer.fullName customer.phoneNumber customer.email customer.address customer.city customer.postalCode customer.orderNote`;
-
-export const RETURN_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function customerJson(body: unknown, status = 200): NextResponse {
     return NextResponse.json(body, {

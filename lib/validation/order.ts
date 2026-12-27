@@ -1,5 +1,9 @@
-export const STANDARD_SHIPPING_METHOD = "Standard shipping (3-4 kg)";
-export const STANDARD_SHIPPING_PRICE = 350;
+import {
+  STANDARD_SHIPPING_METHOD,
+  STANDARD_SHIPPING_PRICE,
+} from "@/lib/store/policies";
+
+export { STANDARD_SHIPPING_METHOD, STANDARD_SHIPPING_PRICE };
 
 export interface OrderCustomerInput {
   fullName: string;

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import Header from "@/components/Header";
 import { getSession } from "@/lib/auth/session";
+import { RETURN_WINDOW_DAYS } from "@/lib/store/policies";
 import {
   fetchCustomerApi,
   type ReturnEligibilityResponse,
@@ -54,7 +55,7 @@ export default async function CustomerReturnPage({
             Return / Exchange
           </h1>
           <p className="mt-3 text-sm text-gray-500">
-            Submit a request within 7 days of delivery.
+            Submit a request within {RETURN_WINDOW_DAYS} days of delivery.
           </p>
         </div>
 
@@ -81,7 +82,7 @@ export default async function CustomerReturnPage({
             </h2>
             <p className="mt-3 text-sm text-gray-500">
               {data.reason === "window-expired"
-                ? "The 7-day return window has ended."
+                ? `The ${RETURN_WINDOW_DAYS}-day return window has ended.`
                 : data.reason === "not-delivered"
                   ? "This order has not been delivered yet."
                   : "A delivery date is required to submit a return request."}

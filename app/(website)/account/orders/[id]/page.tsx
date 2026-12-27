@@ -122,6 +122,18 @@ export default async function CustomerOrderDetailPage({
           </section>
 
           <aside className="space-y-6">
+            <section className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
+              <h2 className="text-xl font-semibold text-gray-900">
+                Returns and exchanges
+              </h2>
+              <Link
+                href="/return-policy"
+                className="mt-3 inline-flex text-sm font-medium text-gray-600 underline underline-offset-4 transition hover:text-gray-900"
+              >
+                Read the return and exchange policy
+              </Link>
+            </section>
+
             {order.returnRequest ? (
               <section className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
                 <div className="flex items-start justify-between gap-4">
