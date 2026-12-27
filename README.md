@@ -27,7 +27,7 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 - `POST /api/auth/logout` revokes the current session.
 - `GET /api/auth/me` returns the authenticated user or `401`.
 
-Set `MONGODB_URI` and `APP_ORIGIN` before using the authentication APIs. Production authentication rate limits are stored in MongoDB; development limits are process-local and reset when the server restarts.
+Set `MONGODB_URI` and `APP_ORIGIN` before using the authentication APIs. Customer password reset email also requires `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `EMAIL_FROM`. Production authentication rate limits are stored in MongoDB; development limits are process-local and reset when the server restarts.
 
 Create the first admin interactively with `npm run provision:admin` (Node.js 22.18 or newer). The script prompts for the admin details and hides password input. It can only bootstrap the first admin; if interrupted after claiming the bootstrap lock, inspect the `_auth_bootstrap` collection before retrying.
 
