@@ -1,10 +1,11 @@
 "use client";
 
-import { MessageCircle, X } from "lucide-react";
+import { MessageCircle, Mic, MicOff, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { usePathname } from "next/navigation";
+import { useVoiceChat } from "@/components/chat/useVoiceChat";
 
 const genericErrorMessage = "The assistant is busy right now. Please try again in a moment.";
 
@@ -39,6 +40,13 @@ export default function CustomerChat() {
   const isProductPage = usePathname().startsWith("/products/");
   const { messages, sendMessage, status, error, regenerate } = useChat({
     transport: new DefaultChatTransport({ api: "/api/chat/customer" }),
+  });
+  const voice = useVoiceChat({
+    input,
+    setInput,
+    messages,
+    status,
+    isOpen,
   });
   const busy = status === "submitted" || status === "streaming";
   const lastMessage = messages[messages.length - 1];
@@ -138,6 +146,27 @@ export default function CustomerChat() {
               maxLength={500}
               className="min-w-0 flex-1 rounded border px-2 py-2 text-sm"
             />
+            {voice.isRecognitionSupported && (
+              <button
+                type="button"
+                onClick={voice.toggleListening}
+                aria-label={
+                  voice.isListening ? "Stop voice input" : "Start voice input"
+                }
+                aria-pressed={voice.isListening}
+                className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded ${
+                  voice.isListening
+                    ? "bg-red-100 text-red-700"
+                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                }`}
+              >
+                {voice.isListening ? (
+                  <MicOff aria-hidden="true" className="h-5 w-5" />
+                ) : (
+                  <Mic aria-hidden="true" className="h-5 w-5" />
+                )}
+              </button>
+            )}
             <button
               disabled={busy}
               className="rounded bg-black px-3 text-sm text-white disabled:opacity-50"
@@ -145,6 +174,31 @@ export default function CustomerChat() {
               Send
             </button>
           </form>
+          {voice.isListening && (
+            <p role="status" className="px-3 pt-2 text-xs text-indigo-700">
+              Listening…
+            </p>
+          )}
+          {voice.voiceError && (
+            <p
+              role="alert"
+              className="mx-3 mt-2 rounded bg-red-50 p-2 text-xs text-red-700"
+            >
+              {voice.voiceError}
+            </p>
+          )}
+          <label className="flex items-center gap-2 border-t px-3 py-2 text-xs text-gray-600">
+            <input
+              type="checkbox"
+              checked={voice.readRepliesAloud}
+              disabled={!voice.isSpeechSupported}
+              onChange={(event) =>
+                voice.setReadRepliesAloud(event.target.checked)
+              }
+            />
+            Read replies aloud
+            {!voice.isSpeechSupported && " (not supported)"}
+          </label>
         </section>
       )}
 
