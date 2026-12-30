@@ -1,102 +1,155 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useDispatch } from "react-redux";
 import ProductInfo from "./productSliderC";
+import { addToCart, openCart } from "@/store/slices/cartslice";
+import type { AppDispatch } from "@/store/store";
 
-// Product type
-interface Product {
-  id: number;
-  title: string;
-  video: string;
+interface SliderProduct {
+  id: string;
+  name: string;
+  slug: string;
   image: string;
+  sizes: string[];
+  colors: string[];
+  stock: number;
+  price: number;
 }
 
-// Products MUST be declared before ProductSlider uses them
-const products: Product[] = [
-  {
-    id: 1,
-    title: "Pashmoda Women Zarvash Zari",
-    video: "/ads/adsadvertise.mp4",
-    image: "/banners/Pashmoda3.webp",
-  },
-  { 
-    id: 2,
-    title: "Pashmoda Premium Shawl",
-    video: "/ads/adsforbox.mp4",
-    image: "/products/best-seller-shawl-2.jpg",
-  },
-  {
-    id: 3,
-    title: "Pashmoda Embroidered Shawl",
-    video: "/ads/adsVideo.mp4",
-    image: "/banners/img7.jpg",
-  },
-  {
-    id: 4,
-    title: "Pashmoda Luxury Shawl",
-    video: "/ads/adsVideo.mp4",
-    image: "/banners/img10.webp",
-  },
-  {
-    id: 5,
-    title: "Pashmoda Winter Collection",
-    video: "/ads/videoFrame.mp4",
-    image: "/products/best-seller-shawl-2.jpg",
-  },
-];
+interface SliderAd {
+  id: string;
+  title: string;
+  videoUrl: string;
+  posterUrl: string;
+  product: SliderProduct;
+}
 
-export default function ProductSlider() {
+function isSliderAd(value: unknown): value is SliderAd {
+  if (typeof value !== "object" || value === null) return false;
+  if (
+    !("id" in value) ||
+    typeof value.id !== "string" ||
+    !("title" in value) ||
+    typeof value.title !== "string" ||
+    !("videoUrl" in value) ||
+    typeof value.videoUrl !== "string" ||
+    !("posterUrl" in value) ||
+    typeof value.posterUrl !== "string" ||
+    !("product" in value) ||
+    typeof value.product !== "object" ||
+    value.product === null
+  ) {
+    return false;
+  }
 
+  const product = value.product;
+  return (
+    "id" in product &&
+    typeof product.id === "string" &&
+    "name" in product &&
+    typeof product.name === "string" &&
+    "slug" in product &&
+    typeof product.slug === "string" &&
+    "image" in product &&
+    typeof product.image === "string" &&
+    "sizes" in product &&
+    Array.isArray(product.sizes) &&
+    "colors" in product &&
+    Array.isArray(product.colors) &&
+    "stock" in product &&
+    typeof product.stock === "number" &&
+    "price" in product &&
+    typeof product.price === "number"
+  );
+}
 
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-
-
-
-  const previousIndex =
-    selectedIndex !== null
-      ? (selectedIndex - 1 + products.length) % products.length
-      : 0;
-
-  const nextIndex =
-    selectedIndex !== null
-      ? (selectedIndex + 1) % products.length
-      : 0;
-
-  
-
-  const goNext = () => {
-    if (selectedIndex === null) return;
-
-    setSelectedIndex(
-      (selectedIndex + 1) % products.length
-    );
-  };
-
-  const goPrevious = () => {
-    if (selectedIndex === null) return;
-
-    setSelectedIndex(
-      (selectedIndex - 1 + products.length) %
-        products.length
-    );
-  };
-
+function VisibleVideo({
+  ad,
+  controls = false,
+  enabled = true,
+  className,
+}: {
+  ad: SliderAd;
+  controls?: boolean;
+  enabled?: boolean;
+  className: string;
+}) {
+  const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(
+    null
+  );
 
   useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setSelectedIndex(null);
-      }
-    };
+    if (!videoElement) return;
+    if (!enabled) {
+      videoElement.pause();
+      return;
+    }
 
-    window.addEventListener("keydown", handleKeyDown);
-
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const [entry] = entries;
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.2) {
+          void videoElement.play().catch(() => undefined);
+        } else {
+          videoElement.pause();
+        }
+      },
+      { threshold: [0, 0.2] }
+    );
+    observer.observe(videoElement);
     return () => {
-      window.removeEventListener("keydown", handleKeyDown);
+      observer.disconnect();
+      videoElement.pause();
+    };
+  }, [enabled, videoElement]);
+
+  return (
+    <video
+      ref={setVideoElement}
+      src={ad.videoUrl}
+      poster={ad.posterUrl}
+      muted
+      loop
+      playsInline
+      controls={controls}
+      preload="none"
+      className={className}
+    />
+  );
+}
+
+export default function ProductSlider() {
+  const [ads, setAds] = useState<SliderAd[]>([]);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const router = useRouter();
+  const dispatch = useDispatch<AppDispatch>();
+
+  useEffect(() => {
+    let active = true;
+    async function loadAds() {
+      try {
+        const response = await fetch("/api/ads", { cache: "no-store" });
+        if (!response.ok) {
+          throw new Error("The video ads could not be loaded.");
+        }
+        const data: unknown = await response.json();
+        if (!Array.isArray(data) || !data.every(isSliderAd)) {
+          throw new Error("The video ads response was invalid.");
+        }
+        if (active) setAds(data);
+      } catch (error) {
+        console.error("Could not load storefront video ads:", error);
+        if (active) setAds([]);
+      }
+    }
+
+    void loadAds();
+    return () => {
+      active = false;
     };
   }, []);
-
-
 
   useEffect(() => {
     if (selectedIndex !== null) {
@@ -110,376 +163,178 @@ export default function ProductSlider() {
     };
   }, [selectedIndex]);
 
+  const closeViewer = useCallback(() => setSelectedIndex(null), []);
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") closeViewer();
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [closeViewer]);
+
+  function goNext() {
+    if (selectedIndex === null || ads.length === 0) return;
+    setSelectedIndex((selectedIndex + 1) % ads.length);
+  }
+
+  function goPrevious() {
+    if (selectedIndex === null || ads.length === 0) return;
+    setSelectedIndex((selectedIndex - 1 + ads.length) % ads.length);
+  }
+
+  function handleAddToCart(ad: SliderAd) {
+    const product = ad.product;
+    if (product.sizes.length > 0 || product.colors.length > 0) {
+      closeViewer();
+      router.push(`/products/${encodeURIComponent(product.slug)}`);
+      return;
+    }
+    if (product.stock < 1) return;
+
+    dispatch(
+      addToCart({
+        productId: product.id,
+        name: product.name,
+        slug: product.slug,
+        image: product.image,
+        price: product.price,
+        quantity: 1,
+        size: "Free Size",
+        color: "Default",
+        maxQuantity: product.stock,
+      })
+    );
+    dispatch(openCart());
+  }
+
+  if (ads.length === 0) return null;
+
+  const previousIndex =
+    selectedIndex === null
+      ? 0
+      : (selectedIndex - 1 + ads.length) % ads.length;
+  const nextIndex =
+    selectedIndex === null ? 0 : (selectedIndex + 1) % ads.length;
+  const mobileAds = [
+    ...ads.slice(selectedIndex ?? 0),
+    ...ads.slice(0, selectedIndex ?? 0),
+  ];
+
   return (
     <>
- 
-
-      <section className="w-full bg-white py-14 overflow-hidden">
-
-        {/* HEADING */}
-        <div className="text-center mb-8 px-4">
+      <section className="w-full overflow-hidden bg-white py-14">
+        <div className="mb-8 px-4 text-center">
           <p className="text-sm uppercase tracking-[4px] text-gray-500">
             Trending Collection
           </p>
-
-          <h2 className="mt-2 text-2xl md:text-3xl text-gray-800">
+          <h2 className="mt-2 text-2xl text-gray-800 md:text-3xl">
             Explore Our Shawl Collection
           </h2>
         </div>
 
-        {/* PRODUCTS */}
         <div
-          className="
-            grid
-            grid-cols-2
-            gap-3
-            px-4
-
-            md:flex
-            md:gap-5
-            md:overflow-x-auto
-            md:overflow-y-hidden
-            md:px-6
-
-            snap-x
-            snap-mandatory
-            hide-scrollbar
-          "
+          className="grid snap-x snap-mandatory grid-cols-2 gap-3 px-4 hide-scrollbar md:flex md:gap-5 md:overflow-x-auto md:overflow-y-hidden md:px-6"
         >
-          {products.map((product, index) => (
+          {ads.map((ad, index) => (
             <div
-              key={product.id}
+              key={ad.id}
               onClick={() => setSelectedIndex(index)}
-              className="
-                relative
-                w-full
-                h-[260px]
-                overflow-hidden
-                rounded-lg
-                bg-gray-100
-                cursor-pointer
-                group
-
-                md:flex-none
-                md:w-[calc((100vw-120px)/5)]
-                md:h-[360px]
-                md:snap-start
-              "
+              className="group relative h-[260px] w-full cursor-pointer snap-start overflow-hidden rounded-lg bg-gray-100 md:h-[360px] md:w-[calc((100vw-120px)/5)] md:flex-none"
             >
-
-              {/* VIDEO */}
-              <video
-                src={product.video}
-                autoPlay
-                muted
-                loop
-                playsInline
-                preload="metadata"
-                className="
-                  absolute
-                  inset-0
-                  w-full
-                  h-full
-                  object-cover
-                  transition-transform
-                  duration-500
-                  group-hover:scale-105
-                "
+              <VisibleVideo
+                ad={ad}
+                enabled={selectedIndex === null}
+                className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
-
-              {/* OVERLAY */}
-              <div
-                className="
-                  absolute
-                  inset-0
-                  bg-black/10
-                  group-hover:bg-black/20
-                  transition
-                "
-              />
-
-              {/* PRODUCT INFO */}
+              <div className="absolute inset-0 bg-black/10 transition group-hover:bg-black/20" />
               <ProductInfo
-                product={product}
-                onAddToCart={() => {
-                  console.log("Add to cart:", product.id);
-                }}
+                adTitle={ad.title}
+                product={ad.product}
+                onAddToCart={() => handleAddToCart(ad)}
               />
-
             </div>
           ))}
         </div>
       </section>
 
-      {/* ======================================
-          FULLSCREEN VIEWER
-      ====================================== */}
-
-      {selectedIndex !== null && (
+      {selectedIndex !== null && ads[selectedIndex] && (
         <div className="fixed inset-0 z-[100] bg-black">
-
-          {/* CLOSE */}
           <button
             type="button"
-            onClick={() => setSelectedIndex(null)}
+            onClick={closeViewer}
             aria-label="Close video viewer"
-            className="
-              fixed
-              top-4
-              right-4
-              z-[130]
-              w-10
-              h-10
-              rounded-full
-              bg-white/20
-              backdrop-blur-md
-              text-white
-              text-2xl
-              flex
-              items-center
-              justify-center
-              hover:bg-white/30
-              transition
-            "
+            className="fixed right-4 top-4 z-[130] flex h-10 w-10 items-center justify-center rounded-full bg-white/20 text-2xl text-white backdrop-blur-md transition hover:bg-white/30"
           >
             ×
           </button>
 
-          {/* ==================================
-              MOBILE
-          ================================== */}
-
-          <div
-            className="
-              md:hidden
-              h-screen
-              w-full
-              overflow-y-auto
-              snap-y
-              snap-mandatory
-              hide-scrollbar
-            "
-          >
-            {products.map((product) => (
+          <div className="hide-scrollbar h-screen w-full snap-y snap-mandatory overflow-y-auto md:hidden">
+            {mobileAds.map((ad) => (
               <div
-                key={product.id}
-                className="
-                  relative
-                  w-full
-                  h-screen
-                  flex-none
-                  snap-start
-                  snap-always
-                "
+                key={ad.id}
+                className="relative flex h-screen w-full snap-start snap-always"
               >
-                <video
-                  src={product.video}
-                  autoPlay
-                  muted
-                  loop
-                  playsInline
+                <VisibleVideo
+                  ad={ad}
                   controls
-                  className="
-                    w-full
-                    h-full
-                    object-cover
-                  "
+                  className="h-full w-full object-cover"
                 />
-
                 <ProductInfo
-                  product={product}
-                  onAddToCart={() => {
-                    console.log(
-                      "Add to cart:",
-                      product.id
-                    );
-                  }}
+                  adTitle={ad.title}
+                  product={ad.product}
+                  onAddToCart={() => handleAddToCart(ad)}
                 />
               </div>
             ))}
           </div>
 
-          {/* ==================================
-              DESKTOP / TABLET
-          ================================== */}
-
-          <div
-            className="
-              hidden
-              md:flex
-              relative
-              h-screen
-              w-full
-              items-center
-              justify-center
-              overflow-hidden
-            "
-          >
-
-            {/* LEFT ARROW */}
+          <div className="relative hidden h-screen w-full items-center justify-center overflow-hidden md:flex">
             <button
               type="button"
               onClick={goPrevious}
               aria-label="Previous video"
-              className="
-                absolute
-                left-8
-                top-1/2
-                -translate-y-1/2
-                z-[120]
-                w-16
-                h-16
-                rounded-full
-                bg-white/10
-                backdrop-blur-md
-                text-white
-                text-4xl
-                flex
-                items-center
-                justify-center
-                hover:bg-white/20
-                transition
-              "
+              className="absolute left-8 top-1/2 z-[120] flex h-16 w-16 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-4xl text-white backdrop-blur-md transition hover:bg-white/20"
             >
               ‹
             </button>
-
-            {/* RIGHT ARROW */}
             <button
               type="button"
               onClick={goNext}
               aria-label="Next video"
-              className="
-                absolute
-                right-8
-                top-1/2
-                -translate-y-1/2
-                z-[120]
-                w-16
-                h-16
-                rounded-full
-                bg-white/10
-                backdrop-blur-md
-                text-white
-                text-4xl
-                flex
-                items-center
-                justify-center
-                hover:bg-white/20
-                transition
-              "
+              className="absolute right-8 top-1/2 z-[120] flex h-16 w-16 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-4xl text-white backdrop-blur-md transition hover:bg-white/20"
             >
               ›
             </button>
 
-            {/* ==================================
-                LEFT VIDEO
-            ================================== */}
-
-            <div
-              className="
-                absolute
-                left-[15%]
-                w-[18vw]
-                max-w-[320px]
-                h-[55vh]
-                rounded-2xl
-                overflow-hidden
-                bg-black
-                opacity-70
-                scale-90
-                transition-all
-                duration-500
-                ease-out
-              "
-            >
-              <video
-                key={products[previousIndex].id}
-                src={products[previousIndex].video}
-                autoPlay
-                muted
-                loop
-                playsInline
-                className="w-full h-full object-cover"
+            {ads.length > 1 && (
+              <div className="absolute left-[15%] h-[55vh] w-[18vw] max-w-[320px] scale-90 overflow-hidden rounded-2xl bg-black opacity-70 transition-all duration-500 ease-out">
+              <VisibleVideo
+                ad={ads[previousIndex]}
+                className="h-full w-full object-cover"
               />
-            </div>
-
-            {/* ==================================
-                CENTER VIDEO
-            ================================== */}
-
-            <div
-              className="
-                relative
-                z-20
-                w-[30vw]
-                max-w-[510px]
-                h-[85vh]
-                rounded-2xl
-                overflow-hidden
-                bg-black
-                shadow-2xl
-              "
-            >
-              <video
-                key={products[selectedIndex].id}
-                src={products[selectedIndex].video}
-                autoPlay
-                muted
-                loop
-                playsInline
+              </div>
+            )}
+            <div className="relative z-20 h-[85vh] w-[30vw] max-w-[510px] overflow-hidden rounded-2xl bg-black shadow-2xl">
+              <VisibleVideo
+                ad={ads[selectedIndex]}
                 controls
-                className="
-                  w-full
-                  h-full
-                  object-contain
-                  bg-black
-                "
+                className="h-full w-full bg-black object-contain"
               />
-
               <ProductInfo
-                product={products[selectedIndex]}
-                onAddToCart={() => {
-                  console.log(
-                    "Add to cart:",
-                    products[selectedIndex].id
-                  );
-                }}
+                adTitle={ads[selectedIndex].title}
+                product={ads[selectedIndex].product}
+                onAddToCart={() => handleAddToCart(ads[selectedIndex])}
               />
             </div>
-
-            {/* ==================================
-                RIGHT VIDEO
-            ================================== */}
-
-            <div
-              className="
-                absolute
-                right-[15%]
-                w-[18vw]
-                max-w-[320px]
-                h-[55vh]
-                rounded-2xl
-                overflow-hidden
-                bg-black
-                opacity-70
-                scale-90
-                transition-all
-                duration-500
-                ease-out
-              "
-            >
-              <video
-                key={products[nextIndex].id}
-                src={products[nextIndex].video}
-                autoPlay
-                muted
-                loop
-                playsInline
-                className="w-full h-full object-cover"
+            {ads.length > 1 && (
+              <div className="absolute right-[15%] h-[55vh] w-[18vw] max-w-[320px] scale-90 overflow-hidden rounded-2xl bg-black opacity-70 transition-all duration-500 ease-out">
+              <VisibleVideo
+                ad={ads[nextIndex]}
+                className="h-full w-full object-cover"
               />
-            </div>
-
+              </div>
+            )}
           </div>
         </div>
       )}

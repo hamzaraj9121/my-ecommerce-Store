@@ -1,16 +1,22 @@
+interface Product {
+  id: string;
+  name: string;
+  slug: string;
+  image: string;
+  sizes: string[];
+  colors: string[];
+  stock: number;
+  price: number;
+}
+
 interface ProductInfoProps {
+  adTitle: string;
   product: Product;
   onAddToCart: () => void;
 }
-interface Product {
-  id: number;
-  title: string;
-  video: string;
-  image: string;
-}
-
 
 export default function ProductInfo({
+  adTitle,
   product,
   onAddToCart,
 }: ProductInfoProps) {
@@ -36,7 +42,7 @@ export default function ProductInfo({
       {/* PRODUCT IMAGE */}
       <img
         src={product.image}
-        alt={product.title}
+        alt={product.name}
         className="
           w-12
           h-12
@@ -61,11 +67,12 @@ export default function ProductInfo({
             truncate
           "
         >
-          {product.title}
+          {adTitle}
         </p>
 
         <button
           type="button"
+          disabled={product.sizes.length === 0 && product.colors.length === 0 && product.stock < 1}
           onClick={(event) => {
             event.stopPropagation();
             onAddToCart();
@@ -83,9 +90,15 @@ export default function ProductInfo({
             font-medium
             hover:bg-gray-800
             transition
+            disabled:cursor-not-allowed
+            disabled:bg-gray-400
           "
         >
-          Add To Cart
+          {product.sizes.length > 0 || product.colors.length > 0
+            ? "View Product"
+            : product.stock > 0
+              ? "Add To Cart"
+              : "Out Of Stock"}
         </button>
 
       </div>
