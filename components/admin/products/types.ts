@@ -11,6 +11,7 @@ export interface ProductType {
   discountPrice?: number | null;
   stock: number;
   images: string[];
+  imageAssets?: { url: string; publicId: string }[];
   isTrending?: boolean;
   createdAt?: string;
 }

@@ -4,6 +4,19 @@ import Product, { PUBLIC_PRODUCT_FIELDS } from "@/models/product";
 import { requireAdmin } from "@/lib/auth/authorization";
 import { getAdminRequestErrorResponse } from "@/lib/auth/apiResponses";
 import { validateRequestOrigin } from "@/lib/auth/origin";
+import {
+  InvalidProductImageAssetError,
+  type ProductImageAsset,
+} from "@/lib/cloudinaryImageValidation";
+import {
+  deleteCloudinaryProductImage,
+  verifyProductImageAssets,
+} from "@/lib/cloudinary";
+import {
+  cleanupProductImageAssets,
+  getRemovedProductImageAssets,
+} from "@/lib/productImages";
+import Order from "@/models/order";
 import { validateProductInput } from "@/lib/validation/product";
 
 function getProductFilter(identifier: string) {
@@ -67,7 +80,7 @@ export async function PATCH(
 
     await connectDB();
     const existingProduct = await Product.findOne(getProductFilter(slug))
-      .select("price discountPrice")
+      .select("price discountPrice images imageAssets")
       .exec();
     if (!existingProduct) {
       return NextResponse.json({ message: "Product not found." }, { status: 404 });
@@ -87,9 +100,27 @@ export async function PATCH(
       );
     }
 
+    const updatedData = { ...validation.data };
+    const currentAssets = (existingProduct.imageAssets ?? []) as ProductImageAsset[];
+    const changesImages =
+      Object.prototype.hasOwnProperty.call(validation.data, "images") ||
+      Object.prototype.hasOwnProperty.call(validation.data, "imageAssets");
+    let removedAssets: ProductImageAsset[] = [];
+
+    if (changesImages) {
+      const nextImages = validation.data.images ?? existingProduct.images;
+      const nextAssets =
+        validation.data.imageAssets ??
+        currentAssets.filter((asset) => nextImages.includes(asset.url));
+      updatedData.images = nextImages;
+      updatedData.imageAssets = nextAssets;
+      await verifyProductImageAssets(nextAssets, nextImages);
+      removedAssets = getRemovedProductImageAssets(currentAssets, nextAssets);
+    }
+
     const product = await Product.findOneAndUpdate(
       getProductFilter(slug),
-      validation.data,
+      updatedData,
       { new: true, runValidators: true }
     );
 
@@ -97,11 +128,21 @@ export async function PATCH(
       return NextResponse.json({ message: "Product not found" }, { status: 404 });
     }
 
-    return NextResponse.json(product);
+    const cleanupPending = await deleteUnreferencedProductImageAssets(
+      removedAssets
+    );
+    return NextResponse.json(product, {
+      headers: cleanupPending
+        ? { "X-Image-Cleanup-Warning": "true" }
+        : undefined,
+    });
   } catch (error) {
     const authResponse = getAdminRequestErrorResponse(error);
     if (authResponse) {
       return authResponse;
+    }
+    if (error instanceof InvalidProductImageAssetError) {
+      return NextResponse.json({ message: error.message }, { status: 400 });
     }
 
     console.error("PATCH /api/products/[slug] error:", error);
@@ -122,23 +163,63 @@ export async function DELETE(
 
     const { slug } = await params;
     await connectDB();
-    const product = await Product.findOneAndDelete(getProductFilter(slug));
+    const product = await Product.findOneAndDelete(getProductFilter(slug))
+      .select("imageAssets")
+      .exec();
 
     if (!product) {
       return NextResponse.json({ message: "Product not found" }, { status: 404 });
     }
 
-    return NextResponse.json({ message: "Product deleted" });
+    const cleanupPending = await deleteUnreferencedProductImageAssets(
+      (product.imageAssets ?? []) as ProductImageAsset[]
+    );
+    return NextResponse.json(
+      { message: "Product deleted" },
+      {
+        headers: cleanupPending
+          ? { "X-Image-Cleanup-Warning": "true" }
+          : undefined,
+      }
+    );
   } catch (error) {
     const authResponse = getAdminRequestErrorResponse(error);
     if (authResponse) {
       return authResponse;
     }
-
     console.error("DELETE /api/products/[slug] error:", error);
     return NextResponse.json(
       { message: "Failed to delete product." },
       { status: 500 }
     );
   }
+}
+
+async function deleteUnreferencedProductImageAssets(
+  assets: ProductImageAsset[]
+): Promise<boolean> {
+  const result = await cleanupProductImageAssets(
+    assets,
+    async (url) => {
+      const [orderReference, productReference] = await Promise.all([
+        Order.exists({ "items.image": url }).exec(),
+        Product.exists({
+          $or: [
+            { images: url },
+            { imageAssets: { $elemMatch: { url } } },
+          ],
+        }).exec(),
+      ]);
+      return orderReference !== null || productReference !== null;
+    },
+    deleteCloudinaryProductImage
+  );
+  for (const failure of result.failures) {
+    console.error(
+      `Cloudinary cleanup failed for product image ${failure.publicId}:`,
+      failure.error
+    );
+  }
+
+  return result.failures.length > 0;
 }

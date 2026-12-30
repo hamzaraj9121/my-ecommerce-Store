@@ -29,6 +29,8 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 
 Set `MONGODB_URI` and `APP_ORIGIN` before using the authentication APIs. Customer password reset email also requires `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `EMAIL_FROM`. Production authentication rate limits are stored in MongoDB; development limits are process-local and reset when the server restarts.
 
+Admin product image uploads require `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in the server environment (including Vercel). The API secret must never use a `NEXT_PUBLIC_` prefix. Admins upload JPG, PNG, or WebP images directly to the fixed `products` folder; each image is limited to 3 MB and products to six images.
+
 Create the first admin interactively with `npm run provision:admin` (Node.js 22.18 or newer). The script prompts for the admin details and hides password input. It can only bootstrap the first admin; if interrupted after claiming the bootstrap lock, inspect the `_auth_bootstrap` collection before retrying.
 
 ## Learn More
