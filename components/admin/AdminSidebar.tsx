@@ -6,6 +6,7 @@ import {
   Menu,
   Package,
   RotateCcw,
+  Video,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -23,6 +24,7 @@ interface AdminNavigationItem {
 const adminNavigation: AdminNavigationItem[] = [
   { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
   { label: "Products", href: "/admin/products", icon: Boxes },
+  { label: "Video Ads", href: "/admin/ads", icon: Video },
   { label: "Orders", href: "/admin/orders", icon: Package },
   { label: "Returns", href: "/admin/returns", icon: RotateCcw },
 ];

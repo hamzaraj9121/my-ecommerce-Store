@@ -39,8 +39,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ message: error.message }, { status: error.status });
     }
     console.error("POST /api/chat/customer origin validation error:", error);
-    return NextResponse.json({ message: "Chat is unavailable." }, { status: 500 });
+   return NextResponse.json({ message: "Chat is unavailable." }, { status: 500 });
   }
+
 
   const session = await getSession(req);
 

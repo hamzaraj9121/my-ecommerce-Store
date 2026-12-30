@@ -12,8 +12,16 @@ import {
   Plus,
   RefreshCw,
   Check,
+  ArrowUp,
+  ArrowDown,
+  Upload,
 } from "lucide-react";
 import { PRESET_CATEGORIES, SAMPLE_IMAGE_PRESETS } from "./data";
+import {
+  PRODUCT_IMAGE_MAX_BYTES,
+  PRODUCT_IMAGE_MAX_COUNT,
+  type ProductImageAsset,
+} from "@/lib/cloudinaryImageValidation";
 
 interface AddProductModalProps {
   isOpen: boolean;
@@ -47,10 +55,16 @@ interface AddProductModalProps {
   isTrending: boolean;
   setIsTrending: (val: boolean) => void;
   images: string[];
+  imageAssets: ProductImageAsset[];
   imageUrlInput: string;
   setImageUrlInput: (val: string) => void;
   addImageUrl: (url?: string) => void;
   removeImage: (index: number) => void;
+  reorderImage: (index: number, direction: -1 | 1) => void;
+  onUploadImages: (files: FileList | null) => Promise<void>;
+  uploadingImages: boolean;
+  uploadProgress: number;
+  uploadingImageName: string;
   isSubmitting: boolean;
 }
 
@@ -85,10 +99,16 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
   isTrending,
   setIsTrending,
   images,
+  imageAssets,
   imageUrlInput,
   setImageUrlInput,
   addImageUrl,
   removeImage,
+  reorderImage,
+  onUploadImages,
+  uploadingImages,
+  uploadProgress,
+  uploadingImageName,
   isSubmitting,
 }) => {
   if (!isOpen) return null;
@@ -97,7 +117,9 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
       {/* Backdrop Overlay */}
       <div
-        onClick={onClose}
+        onClick={() => {
+          if (!uploadingImages) onClose();
+        }}
         className="fixed inset-0 backdrop-blur-md transition-opacity animate-fade-in"
       />
 
@@ -121,6 +143,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
 
           <button
             onClick={onClose}
+            disabled={uploadingImages}
             className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition"
           >
             <X className="w-5 h-5" />
@@ -392,13 +415,14 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
             {/* Add Image Input */}
             <div>
               <label className="block text-xs font-medium text-black mb-1.5">
-                Add Image URL
+                Add Image URL or local /public path
               </label>
               <div className="flex gap-2">
                 <input
-                  type="url"
-                  placeholder="https://images.unsplash.com/photo-..."
+                  type="text"
+                  placeholder="https://... or /products/image.jpg"
                   value={imageUrlInput}
+                  disabled={uploadingImages}
                   onChange={(e) => setImageUrlInput(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
@@ -411,11 +435,53 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                 <button
                   type="button"
                   onClick={() => addImageUrl()}
+                  disabled={uploadingImages}
                   className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-medium transition"
                 >
                   + Add Image
                 </button>
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="block text-xs font-medium text-black">
+                Upload images (JPG, PNG, WebP; up to 3 MB each)
+              </label>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                disabled={uploadingImages || images.length >= PRODUCT_IMAGE_MAX_COUNT}
+                onChange={(event) => {
+                  void onUploadImages(event.currentTarget.files);
+                  event.currentTarget.value = "";
+                }}
+                className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-purple-600 file:px-4 file:py-2 file:text-white disabled:opacity-50"
+              />
+              <p className="text-[11px] text-slate-500">
+                {images.length} of {PRODUCT_IMAGE_MAX_COUNT} images selected. Maximum file size:{" "}
+                {(PRODUCT_IMAGE_MAX_BYTES / (1024 * 1024)).toFixed(0)} MB.
+              </p>
+              {uploadingImages && (
+                <div
+                  className="space-y-1"
+                  role="status"
+                  aria-live="polite"
+                >
+                  <div className="flex items-center justify-between text-xs text-slate-600">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <Upload className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{uploadingImageName}</span>
+                    </span>
+                    <span>{uploadProgress}%</span>
+                  </div>
+                  <progress
+                    className="h-2 w-full accent-purple-600"
+                    max={100}
+                    value={uploadProgress}
+                  />
+                </div>
+              )}
             </div>
 
             {/* Sample Image Quick Fill Buttons */}
@@ -427,6 +493,10 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                     key={sample.name}
                     type="button"
                     onClick={() => addImageUrl(sample.url)}
+                    disabled={
+                      uploadingImages ||
+                      images.length >= PRODUCT_IMAGE_MAX_COUNT
+                    }
                     className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 px-3 py-1 rounded-lg flex items-center gap-1 transition"
                   >
                     <Plus className="w-3 h-3 text-purple-400" /> {sample.name}
@@ -444,7 +514,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 bg-slate-950/50 rounded-xl border border-slate-800">
                   {images.map((imgUrl, index) => (
                     <div
-                      key={index}
+                      key={`${imgUrl}-${index}`}
                       className="relative group aspect-square rounded-xl overflow-hidden border border-slate-700"
                     >
                       <img
@@ -461,14 +531,40 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                           Main Image
                         </span>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => removeImage(index)}
-                        className="absolute top-1 right-1 p-1 bg-rose-600/90 text-white rounded-md opacity-0 group-hover:opacity-100 transition"
-                        title="Remove image"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
+                      {imageAssets.some((asset) => asset.url === imgUrl) && (
+                        <span className="absolute bottom-1 left-1 bg-black/70 text-white text-[9px] px-1.5 py-0.5 rounded">
+                          Cloudinary
+                        </span>
+                      )}
+                      <div className="absolute top-1 right-1 flex gap-1">
+                        <button
+                          type="button"
+                          onClick={() => reorderImage(index, -1)}
+                          disabled={index === 0}
+                          aria-label={`Move image ${index + 1} earlier`}
+                          className="p-1 bg-slate-900/90 text-white rounded-md disabled:opacity-40"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => reorderImage(index, 1)}
+                          disabled={index === images.length - 1}
+                          aria-label={`Move image ${index + 1} later`}
+                          className="p-1 bg-slate-900/90 text-white rounded-md disabled:opacity-40"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeImage(index)}
+                          aria-label={`Remove image ${index + 1}`}
+                          className="p-1 bg-rose-600/90 text-white rounded-md"
+                          title="Remove image"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -481,13 +577,14 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
             <button
               type="button"
               onClick={onClose}
+              disabled={uploadingImages}
               className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-medium transition"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || uploadingImages}
               className="flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold px-6 py-2.5 rounded-xl shadow-lg shadow-indigo-500/25 active:scale-95 transition-all text-sm disabled:opacity-50"
             >
               {isSubmitting ? (

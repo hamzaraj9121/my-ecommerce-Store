@@ -3,7 +3,14 @@ import connectDB from "@/lib/mongoDB";
 import Product, { PUBLIC_PRODUCT_FIELDS } from "@/models/product";
 import { requireAdmin } from "@/lib/auth/authorization";
 import { getAdminRequestErrorResponse } from "@/lib/auth/apiResponses";
-import { validateRequestOrigin } from "@/lib/auth/origin";
+import {
+  validateRequestOrigin,
+  validateRequestOriginForRead,
+} from "@/lib/auth/origin";
+import {
+  InvalidProductImageAssetError,
+} from "@/lib/cloudinaryImageValidation";
+import { verifyProductImageAssets } from "@/lib/cloudinary";
 import { validateProductInput } from "@/lib/validation/product";
 import {
   getProductCatalogFilters,
@@ -24,6 +31,19 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const params = url.searchParams;
+
+    if (params.get("includeImageAssets") === "1") {
+      await requireAdmin(request);
+      validateRequestOriginForRead(request);
+      await connectDB();
+
+      const products = await Product.find()
+        .select(`${PUBLIC_PRODUCT_FIELDS} imageAssets`)
+        .sort({ createdAt: -1 });
+      return NextResponse.json(products, {
+        headers: { "Cache-Control": "private, no-store" },
+      });
+    }
 
     if (params.get("catalog") === "1") {
       const filters = getProductCatalogFilters(params);
@@ -93,6 +113,11 @@ export async function GET(request: Request) {
 
     return NextResponse.json(products);
   } catch (error) {
+    const authResponse = getAdminRequestErrorResponse(error);
+    if (authResponse) {
+      return authResponse;
+    }
+
     console.error("GET /api/products error:", error);
 
     return NextResponse.json(
@@ -130,6 +155,10 @@ export async function POST(request: Request) {
       );
     }
 
+    const images = data.images?.length ? data.images : ["/products/shawl.jpg"];
+    const imageAssets = data.imageAssets ?? [];
+    await verifyProductImageAssets(imageAssets, images);
+
     await connectDB();
 
     // Create base slug
@@ -156,7 +185,8 @@ export async function POST(request: Request) {
       discountPrice: data.discountPrice ?? null,
       stock: data.stock ?? 0,
       isTrending: data.isTrending === true,
-      images: data.images?.length ? data.images : ["/products/shawl.jpg"],
+      images,
+      imageAssets,
     });
 
     return NextResponse.json(newProduct, {
@@ -166,6 +196,9 @@ export async function POST(request: Request) {
     const authResponse = getAdminRequestErrorResponse(error);
     if (authResponse) {
       return authResponse;
+    }
+    if (error instanceof InvalidProductImageAssetError) {
+      return NextResponse.json({ message: error.message }, { status: 400 });
     }
 
     console.error("POST /api/products error:", error);

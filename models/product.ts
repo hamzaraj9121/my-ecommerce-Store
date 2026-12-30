@@ -1,5 +1,13 @@
 import mongoose, { Schema } from "mongoose";
 
+const imageAssetSchema = new Schema(
+  {
+    url: { type: String, required: true },
+    publicId: { type: String, required: true },
+  },
+  { _id: false }
+);
+
 const productSchema = new Schema(
   {
     name: {
@@ -41,6 +49,11 @@ const productSchema = new Schema(
     images: {
       type: [String],
       required: true,
+    },
+
+    imageAssets: {
+      type: [imageAssetSchema],
+      default: [],
     },
 
     colors: {

@@ -15,8 +15,58 @@ import {
   AddProductModal,
   PRESET_CATEGORIES,
 } from "@/components/admin/products";
+import {
+  PRODUCT_IMAGE_MAX_BYTES,
+  PRODUCT_IMAGE_MAX_COUNT,
+  type ProductImageAsset,
+} from "@/lib/cloudinaryImageValidation";
+import { moveProductImage } from "@/lib/productImages";
 
 export type { ProductType };
+
+interface ProductImageUploadSignature {
+  cloudName: string;
+  apiKey: string;
+  timestamp: number;
+  folder: string;
+  publicId: string;
+  allowedFormats: string;
+  signature: string;
+}
+
+function isProductImageUploadSignature(
+  value: unknown
+): value is ProductImageUploadSignature {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "cloudName" in value &&
+    typeof value.cloudName === "string" &&
+    "apiKey" in value &&
+    typeof value.apiKey === "string" &&
+    "timestamp" in value &&
+    typeof value.timestamp === "number" &&
+    "folder" in value &&
+    typeof value.folder === "string" &&
+    "publicId" in value &&
+    typeof value.publicId === "string" &&
+    "allowedFormats" in value &&
+    typeof value.allowedFormats === "string" &&
+    "signature" in value &&
+    typeof value.signature === "string"
+  );
+}
+
+function isProductImageAsset(value: unknown): value is ProductImageAsset {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "url" in value &&
+    typeof value.url === "string" &&
+    "publicId" in value &&
+    typeof value.publicId === "string"
+  );
+}
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<ProductType[]>([]);
@@ -47,7 +97,11 @@ export default function AdminProductsPage() {
   const [stock, setStock] = useState<string>("10");
   const [isTrending, setIsTrending] = useState(false);
   const [images, setImages] = useState<string[]>([]);
+  const [imageAssets, setImageAssets] = useState<ProductImageAsset[]>([]);
   const [imageUrlInput, setImageUrlInput] = useState("");
+  const [uploadingImages, setUploadingImages] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadingImageName, setUploadingImageName] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const showToast = useCallback((message: string, type: "success" | "error" = "success") => {
@@ -61,7 +115,9 @@ export default function AdminProductsPage() {
   const fetchProducts = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/products");
+      const res = await fetch("/api/products?includeImageAssets=1", {
+        cache: "no-store",
+      });
       if (res.ok) {
         const data = await res.json();
         setProducts(Array.isArray(data) ? data : []);
@@ -100,17 +156,196 @@ export default function AdminProductsPage() {
 
   // Image handling
   const addImageUrl = (urlToAdd?: string) => {
+    if (uploadingImages) return;
     const targetUrl = urlToAdd || imageUrlInput.trim();
     if (targetUrl) {
-      if (!images.includes(targetUrl)) {
-        setImages([...images, targetUrl]);
+      if (images.includes(targetUrl)) {
+        if (!urlToAdd) setImageUrlInput("");
+        return;
       }
+      if (images.length >= PRODUCT_IMAGE_MAX_COUNT) {
+        showToast(`Products can have up to ${PRODUCT_IMAGE_MAX_COUNT} images.`, "error");
+        return;
+      }
+      setImages((current) => [...current, targetUrl]);
       if (!urlToAdd) setImageUrlInput("");
     }
   };
 
   const removeImage = (indexToRemove: number) => {
-    setImages(images.filter((_, idx) => idx !== indexToRemove));
+    const removedUrl = images[indexToRemove];
+    setImages((current) => current.filter((_, idx) => idx !== indexToRemove));
+    setImageAssets((current) =>
+      current.filter((asset) => asset.url !== removedUrl)
+    );
+  };
+
+  const reorderImage = (index: number, direction: -1 | 1) => {
+    setImages((current) =>
+      moveProductImage(current, index, index + direction)
+    );
+  };
+
+  const uploadCloudinaryFile = (
+    file: File,
+    params: {
+      cloudName: string;
+      apiKey: string;
+      timestamp: number;
+      folder: string;
+      publicId: string;
+      allowedFormats: string;
+      signature: string;
+    }
+  ): Promise<{ publicId: string; url: string }> =>
+    new Promise((resolve, reject) => {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("api_key", params.apiKey);
+      formData.append("timestamp", String(params.timestamp));
+      formData.append("folder", params.folder);
+      formData.append("public_id", params.publicId);
+      formData.append("allowed_formats", params.allowedFormats);
+      formData.append("signature", params.signature);
+
+      const request = new XMLHttpRequest();
+      request.open(
+        "POST",
+        `https://api.cloudinary.com/v1_1/${encodeURIComponent(params.cloudName)}/image/upload`
+      );
+      request.upload.onprogress = (event) => {
+        if (event.lengthComputable) {
+          setUploadProgress(Math.round((event.loaded / event.total) * 100));
+        }
+      };
+      request.onerror = () => reject(new Error("Cloudinary upload failed."));
+      request.onload = () => {
+        let response: unknown;
+        try {
+          response = JSON.parse(request.responseText);
+        } catch {
+          reject(new Error("Cloudinary returned an invalid upload response."));
+          return;
+        }
+
+        if (
+          request.status < 200 ||
+          request.status >= 300 ||
+          typeof response !== "object" ||
+          response === null ||
+          !("secure_url" in response) ||
+          typeof response.secure_url !== "string" ||
+          !("public_id" in response) ||
+          typeof response.public_id !== "string"
+        ) {
+          const message =
+            typeof response === "object" &&
+            response !== null &&
+            "error" in response &&
+            typeof response.error === "object" &&
+            response.error !== null &&
+            "message" in response.error &&
+            typeof response.error.message === "string"
+              ? response.error.message
+              : "Cloudinary upload failed.";
+          reject(new Error(message));
+          return;
+        }
+
+        resolve({ url: response.secure_url, publicId: response.public_id });
+      };
+      request.send(formData);
+    });
+
+  const handleUploadImages = async (files: FileList | null) => {
+    const selectedFiles = Array.from(files ?? []);
+    if (selectedFiles.length === 0) return;
+
+    if (images.length + selectedFiles.length > PRODUCT_IMAGE_MAX_COUNT) {
+      showToast(`Products can have up to ${PRODUCT_IMAGE_MAX_COUNT} images.`, "error");
+      return;
+    }
+
+    const invalidFile = selectedFiles.find(
+      (file) =>
+        file.size > PRODUCT_IMAGE_MAX_BYTES ||
+        !["image/jpeg", "image/png", "image/webp"].includes(file.type)
+    );
+    if (invalidFile) {
+      showToast(
+        `${invalidFile.name} must be a JPG, PNG, or WebP image no larger than 3 MB.`,
+        "error"
+      );
+      return;
+    }
+
+    setUploadingImages(true);
+    setUploadProgress(0);
+    try {
+      for (const file of selectedFiles) {
+        setUploadingImageName(file.name);
+        const signatureResponse = await fetch(
+          "/api/admin/cloudinary/signature",
+          { method: "POST", cache: "no-store" }
+        );
+        const signatureData: unknown = await signatureResponse.json();
+        if (
+          !signatureResponse.ok ||
+          !isProductImageUploadSignature(signatureData)
+        ) {
+          const errorMessage =
+            typeof signatureData === "object" &&
+            signatureData !== null &&
+            "message" in signatureData &&
+            typeof signatureData.message === "string"
+              ? signatureData.message
+              : "Could not authorize the image upload.";
+          throw new Error(
+            errorMessage
+          );
+        }
+
+        const uploadedAsset = await uploadCloudinaryFile(file, signatureData);
+        const verifyResponse = await fetch("/api/admin/cloudinary/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(uploadedAsset),
+        });
+        const verifiedAsset: unknown = await verifyResponse.json();
+        if (!verifyResponse.ok || !isProductImageAsset(verifiedAsset)) {
+          const errorMessage =
+            typeof verifiedAsset === "object" &&
+            verifiedAsset !== null &&
+            "message" in verifiedAsset &&
+            typeof verifiedAsset.message === "string"
+              ? verifiedAsset.message
+              : "The uploaded image could not be verified.";
+          throw new Error(
+            errorMessage
+          );
+        }
+
+        const asset = verifiedAsset;
+        setImages((current) => [...current, asset.url]);
+        setImageAssets((current) => [...current, asset]);
+        setUploadProgress(0);
+      }
+      showToast(
+        selectedFiles.length === 1
+          ? "Image uploaded and verified."
+          : "Images uploaded and verified."
+      );
+    } catch (error) {
+      console.error("Cloudinary product image upload failed:", error);
+      showToast(
+        error instanceof Error ? error.message : "Cloudinary image upload failed.",
+        "error"
+      );
+    } finally {
+      setUploadingImages(false);
+      setUploadingImageName("");
+      setUploadProgress(0);
+    }
   };
 
   // Reset Modal Form
@@ -128,6 +363,7 @@ export default function AdminProductsPage() {
     setStock("10");
     setIsTrending(false);
     setImages([]);
+    setImageAssets([]);
     setImageUrlInput("");
   };
 
@@ -151,6 +387,7 @@ export default function AdminProductsPage() {
     setStock(String(product.stock));
     setIsTrending(product.isTrending ?? false);
     setImages(product.images || []);
+    setImageAssets(product.imageAssets || []);
     setColorInput("");
     setImageUrlInput("");
     setIsModalOpen(true);
@@ -190,6 +427,7 @@ export default function AdminProductsPage() {
       stock: parseInt(stock) || 0,
       isTrending,
       images: finalImages,
+      imageAssets: imageAssets.filter((asset) => finalImages.includes(asset.url)),
     };
 
     setIsSubmitting(true);
@@ -223,7 +461,10 @@ export default function AdminProductsPage() {
           : [savedProduct, ...prev]
       );
       showToast(
-        `Product "${savedProduct.name}" ${editingProduct ? "updated" : "added"} successfully!`
+        res.headers.get("X-Image-Cleanup-Warning") === "true"
+          ? `Product saved, but some unused Cloudinary images could not be deleted.`
+          : `Product "${savedProduct.name}" ${editingProduct ? "updated" : "added"} successfully!`,
+        res.headers.get("X-Image-Cleanup-Warning") === "true" ? "error" : "success"
       );
       resetForm();
       setEditingProduct(null);
@@ -260,7 +501,14 @@ export default function AdminProductsPage() {
       }
 
       setProducts((current) => current.filter((product) => product._id !== id));
-      showToast("Product removed", "success");
+      showToast(
+        response.headers.get("X-Image-Cleanup-Warning") === "true"
+          ? "Product removed, but some unused Cloudinary images could not be deleted."
+          : "Product removed",
+        response.headers.get("X-Image-Cleanup-Warning") === "true"
+          ? "error"
+          : "success"
+      );
     } catch (error) {
       console.error("Error deleting product:", error);
       showToast(
@@ -400,10 +648,16 @@ export default function AdminProductsPage() {
         isTrending={isTrending}
         setIsTrending={setIsTrending}
         images={images}
+        imageAssets={imageAssets}
         imageUrlInput={imageUrlInput}
         setImageUrlInput={setImageUrlInput}
         addImageUrl={addImageUrl}
         removeImage={removeImage}
+        reorderImage={reorderImage}
+        onUploadImages={handleUploadImages}
+        uploadingImages={uploadingImages}
+        uploadProgress={uploadProgress}
+        uploadingImageName={uploadingImageName}
         isSubmitting={isSubmitting}
       />
     </div>

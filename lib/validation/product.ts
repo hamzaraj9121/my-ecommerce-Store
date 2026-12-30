@@ -10,6 +10,7 @@ export interface ProductWriteInput {
   stock?: number;
   isTrending?: boolean;
   images?: string[];
+  imageAssets?: { url: string; publicId: string }[];
 }
 
 interface ProductPricing {
@@ -34,6 +35,7 @@ const editableFields = new Set([
   "stock",
   "isTrending",
   "images",
+  "imageAssets",
 ]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -52,6 +54,34 @@ function isHttpUrl(value: string): boolean {
   } catch {
     return false;
   }
+}
+
+function isLocalImagePath(value: string): boolean {
+  return (
+    value.startsWith("/") &&
+    !value.startsWith("//") &&
+    !value.includes("\\") &&
+    !/[\u0000-\u001f]/.test(value)
+  );
+}
+
+function isProductImageAssetArray(
+  value: unknown
+): value is { url: string; publicId: string }[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (asset) =>
+        isRecord(asset) &&
+        Object.keys(asset).every((key) => key === "url" || key === "publicId") &&
+        typeof asset.url === "string" &&
+        asset.url.length <= 2048 &&
+        isHttpUrl(asset.url) &&
+        typeof asset.publicId === "string" &&
+        asset.publicId.length > 0 &&
+        asset.publicId.length <= 150
+    )
+  );
 }
 
 export function validateProductInput(
@@ -227,20 +257,61 @@ export function validateProductInput(
   if (has("images")) {
     if (
       !Array.isArray(value.images) ||
-      value.images.length > 10 ||
+      value.images.length > 6 ||
       value.images.some(
         (image) =>
           typeof image !== "string" ||
           image.length > 2048 ||
-          !isHttpUrl(image)
+          (!isHttpUrl(image) && !isLocalImagePath(image))
       )
     ) {
       return {
         data: null,
-        message: "Images must be valid HTTP or HTTPS URLs (up to 10).",
+        message: "Images must be valid URLs or local paths (up to 6).",
       };
     }
-    data.images = value.images as string[];
+    data.images = value.images;
+  }
+
+  if (has("imageAssets")) {
+    const assets: unknown = value.imageAssets;
+    if (!isProductImageAssetArray(assets) || assets.length > 6) {
+      return {
+        data: null,
+        message: "Image assets must contain valid URLs and public IDs (up to 6).",
+      };
+    }
+
+    const publicIds = new Set<string>();
+    for (const asset of assets) {
+      if (
+        publicIds.has(asset.publicId) ||
+        (data.images && !data.images.includes(asset.url))
+      ) {
+        return {
+          data: null,
+          message: "Image assets must be unique and match the product images.",
+        };
+      }
+      publicIds.add(asset.publicId);
+    }
+    data.imageAssets = assets;
+  }
+
+  if (has("images") && has("imageAssets") && data.images) {
+    const assetUrls = new Set((data.imageAssets ?? []).map((asset) => asset.url));
+    if (
+      data.images.some(
+        (image) =>
+          image.startsWith("https://res.cloudinary.com/") &&
+          !assetUrls.has(image)
+      )
+    ) {
+      return {
+        data: null,
+        message: "Cloudinary images must include their image asset metadata.",
+      };
+    }
   }
 
   if (partial && Object.keys(data).length === 0) {
