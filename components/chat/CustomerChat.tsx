@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { MessageCircle, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
+import { usePathname } from "next/navigation";
 
 const genericErrorMessage = "The assistant is busy right now. Please try again in a moment.";
 
@@ -33,6 +35,8 @@ function getErrorMessage(error: Error | undefined) {
 
 export default function CustomerChat() {
   const [input, setInput] = useState("");
+  const [isOpen, setIsOpen] = useState(false);
+  const isProductPage = usePathname().startsWith("/products/");
   const { messages, sendMessage, status, error, regenerate } = useChat({
     transport: new DefaultChatTransport({ api: "/api/chat/customer" }),
   });
@@ -40,56 +44,126 @@ export default function CustomerChat() {
   const lastMessage = messages[messages.length - 1];
   const showError = Boolean(error) || (status === "ready" && lastMessage?.role === "user");
 
-  return (
-    <div className="flex h-[480px] w-80 flex-col rounded-xl border bg-white shadow-lg">
-      <div className="border-b p-3 font-semibold">CLOTHIX Support</div>
+  useEffect(() => {
+    if (!isOpen) return;
 
-      <div className="flex-1 space-y-2 overflow-y-auto p-3 text-sm">
-        {messages.length === 0 && (
-          <p className="text-gray-500">Hi! Ask me about products, sizes or prices.</p>
-        )}
-        {messages.map((m) => (
-          <div key={m.id} className={m.role === "user" ? "text-right" : ""}>
-            <span
-              className={`inline-block whitespace-pre-wrap rounded-lg px-3 py-2 ${
-                m.role === "user" ? "bg-black text-white" : "bg-gray-100"
-              }`}
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setIsOpen(false);
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen]);
+
+  return (
+    <>
+      {isOpen && (
+        <section
+          id="customer-chat-panel"
+          aria-label="Customer support chat"
+          className={`fixed right-4 z-50 flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl ${
+            isProductPage ? "bottom-40 lg:bottom-20" : "bottom-20"
+          }`}
+          style={{
+            width: "min(24rem, calc(100vw - 2rem))",
+            height: isProductPage
+              ? "min(30rem, calc(100dvh - 11rem))"
+              : "min(30rem, calc(100dvh - 7rem))",
+          }}
+        >
+          <div className="flex items-center justify-between border-b p-3 font-semibold">
+            <span>CLOTHIX Support</span>
+            <button
+              type="button"
+              onClick={() => setIsOpen(false)}
+              aria-label="Close customer support chat"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-gray-600 hover:bg-gray-100"
             >
-              {m.parts.map((p, i) => (p.type === "text" ? <span key={i}>{p.text}</span> : null))}
-            </span>
-          </div>
-        ))}
-        {status === "submitted" && <p className="text-gray-400">Typing…</p>}
-        {showError && (
-          <div role="alert" className="rounded bg-red-50 p-2 text-sm text-red-700">
-            {getErrorMessage(error)}
-            <button type="button" onClick={() => regenerate()} className="ml-2 underline">
-              Retry
+              <X aria-hidden="true" className="h-5 w-5" />
             </button>
           </div>
-        )}
-      </div>
 
-      <form
-        className="flex gap-2 border-t p-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!input.trim() || busy) return;
-          sendMessage({ text: input });
-          setInput("");
-        }}
+          <div className="flex-1 space-y-2 overflow-y-auto p-3 text-sm">
+            {messages.length === 0 && (
+              <p className="text-gray-500">
+                Hi! Ask me about products, sizes or prices.
+              </p>
+            )}
+            {messages.map((m) => (
+              <div key={m.id} className={m.role === "user" ? "text-right" : ""}>
+                <span
+                  className={`inline-block whitespace-pre-wrap rounded-lg px-3 py-2 ${
+                    m.role === "user" ? "bg-black text-white" : "bg-gray-100"
+                  }`}
+                >
+                  {m.parts.map((p, i) =>
+                    p.type === "text" ? <span key={i}>{p.text}</span> : null
+                  )}
+                </span>
+              </div>
+            ))}
+            {status === "submitted" && (
+              <p className="text-gray-400">Typing…</p>
+            )}
+            {showError && (
+              <div
+                role="alert"
+                className="rounded bg-red-50 p-2 text-sm text-red-700"
+              >
+                {getErrorMessage(error)}
+                <button
+                  type="button"
+                  onClick={() => regenerate()}
+                  className="ml-2 underline"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+          </div>
+
+          <form
+            className="flex gap-2 border-t p-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!input.trim() || busy) return;
+              sendMessage({ text: input });
+              setInput("");
+            }}
+          >
+            <input
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              placeholder="Type a message…"
+              maxLength={500}
+              className="min-w-0 flex-1 rounded border px-2 py-2 text-sm"
+            />
+            <button
+              disabled={busy}
+              className="rounded bg-black px-3 text-sm text-white disabled:opacity-50"
+            >
+              Send
+            </button>
+          </form>
+        </section>
+      )}
+
+      <button
+        type="button"
+        aria-label={isOpen ? "Close customer support chat" : "Open customer support chat"}
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? "customer-chat-panel" : undefined}
+        onClick={() => setIsOpen((open) => !open)}
+        className={`fixed right-4 z-50 inline-flex h-14 w-14 items-center justify-center rounded-full bg-black text-white shadow-xl transition hover:scale-105 hover:bg-gray-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
+          isProductPage ? "bottom-24 lg:bottom-4" : "bottom-4"
+        }`}
       >
-        <input
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="Type a message…"
-          maxLength={500}
-          className="flex-1 rounded border px-2 py-1 text-sm"
-        />
-        <button disabled={busy} className="rounded bg-black px-3 text-sm text-white disabled:opacity-50">
-          Send
-        </button>
-      </form>
-    </div>
+        {isOpen ? (
+          <X aria-hidden="true" className="h-6 w-6" />
+        ) : (
+          <MessageCircle aria-hidden="true" className="h-6 w-6" />
+        )}
+      </button>
+    </>
   );
 }
