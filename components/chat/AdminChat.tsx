@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { Mic, MicOff } from "lucide-react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
+import { useVoiceChat } from "@/components/chat/useVoiceChat";
 
 const genericErrorMessage = "The admin assistant couldn't complete that request. Please try again.";
 
@@ -36,6 +38,13 @@ export default function AdminChat() {
   const [input, setInput] = useState("");
   const { messages, sendMessage, status, error, regenerate } = useChat({
     transport: new DefaultChatTransport({ api: "/api/chat/admin" }),
+  });
+  const voice = useVoiceChat({
+    input,
+    setInput,
+    messages,
+    status,
+    isOpen,
   });
   const busy = status === "submitted" || status === "streaming";
   const lastMessage = messages[messages.length - 1];
@@ -109,6 +118,27 @@ export default function AdminChat() {
               maxLength={500}
               className="min-w-0 flex-1 rounded border border-slate-300 px-2 py-1 text-sm"
             />
+            {voice.isRecognitionSupported && (
+              <button
+                type="button"
+                onClick={voice.toggleListening}
+                aria-label={
+                  voice.isListening ? "Stop voice input" : "Start voice input"
+                }
+                aria-pressed={voice.isListening}
+                className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded ${
+                  voice.isListening
+                    ? "bg-red-100 text-red-700"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                {voice.isListening ? (
+                  <MicOff aria-hidden="true" className="h-5 w-5" />
+                ) : (
+                  <Mic aria-hidden="true" className="h-5 w-5" />
+                )}
+              </button>
+            )}
             <button
               type="submit"
               disabled={busy}
@@ -117,6 +147,31 @@ export default function AdminChat() {
               Send
             </button>
           </form>
+          {voice.isListening && (
+            <p role="status" className="px-3 pt-2 text-xs text-indigo-700">
+              Listening…
+            </p>
+          )}
+          {voice.voiceError && (
+            <p
+              role="alert"
+              className="mx-3 mt-2 rounded bg-red-50 p-2 text-xs text-red-700"
+            >
+              {voice.voiceError}
+            </p>
+          )}
+          <label className="flex items-center gap-2 border-t border-slate-200 px-3 py-2 text-xs text-slate-600">
+            <input
+              type="checkbox"
+              checked={voice.readRepliesAloud}
+              disabled={!voice.isSpeechSupported}
+              onChange={(event) =>
+                voice.setReadRepliesAloud(event.target.checked)
+              }
+            />
+            Read replies aloud
+            {!voice.isSpeechSupported && " (not supported)"}
+          </label>
         </section>
       ) : null}
       <button
