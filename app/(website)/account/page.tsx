@@ -33,6 +33,12 @@ export default async function CustomerAccountPage() {
               My orders
             </Link>
             <Link
+              href="/account/tickets"
+              className="inline-block rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-semibold uppercase tracking-wider text-gray-700 transition hover:border-gray-500"
+            >
+              Support tickets
+            </Link>
+            <Link
               href="/collections"
               className="inline-block rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-semibold uppercase tracking-wider text-gray-700 transition hover:border-gray-500"
             >
