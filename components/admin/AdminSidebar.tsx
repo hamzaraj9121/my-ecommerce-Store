@@ -4,6 +4,7 @@ import {
   Boxes,
   LayoutDashboard,
   Menu,
+  MessageSquare,
   Package,
   RotateCcw,
   Video,
@@ -27,6 +28,7 @@ const adminNavigation: AdminNavigationItem[] = [
   { label: "Video Ads", href: "/admin/ads", icon: Video },
   { label: "Orders", href: "/admin/orders", icon: Package },
   { label: "Returns", href: "/admin/returns", icon: RotateCcw },
+  { label: "Tickets", href: "/admin/tickets", icon: MessageSquare },
 ];
 
 function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {
