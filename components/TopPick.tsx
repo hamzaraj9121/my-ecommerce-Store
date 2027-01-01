@@ -23,7 +23,7 @@ export default function TopPick() {
       <div className="relative overflow-hidden rounded-none">
 
         <Image
-          src="/banners/top-product.jpg"
+          src="/banners/WebsiteBanner.webp"
           alt="Top Pick"
           width={1600}
           height={800}
